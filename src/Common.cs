@@ -1,0 +1,270 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Net.NetworkInformation;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+
+namespace Senja
+{
+    // ===================== AUDIO (Core Audio) =====================
+    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
+    class MMDeviceEnumeratorCom { }
+
+    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IMMDeviceEnumerator
+    {
+        [PreserveSig] int EnumAudioEndpoints(int dataFlow, int mask, out IntPtr devices);
+        [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
+    }
+
+    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IMMDevice
+    {
+        [PreserveSig] int Activate(ref Guid iid, int clsCtx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
+    }
+
+    [Guid("657804FA-D6AD-4496-8A60-352752AF4F89"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IAudioEndpointVolumeCallback
+    {
+        [PreserveSig] int OnNotify(IntPtr pNotify);
+    }
+
+    class VolumeCallback : IAudioEndpointVolumeCallback
+    {
+        public Action Changed;
+        public int OnNotify(IntPtr p) { var a = Changed; if (a != null) a(); return 0; }
+    }
+
+    [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IAudioEndpointVolume
+    {
+        [PreserveSig] int RegisterControlChangeNotify(IAudioEndpointVolumeCallback cb);
+        [PreserveSig] int UnregisterControlChangeNotify(IAudioEndpointVolumeCallback cb);
+        [PreserveSig] int GetChannelCount(out int c);
+        [PreserveSig] int SetMasterVolumeLevel(float level, ref Guid ctx);
+        [PreserveSig] int SetMasterVolumeLevelScalar(float level, ref Guid ctx);
+        [PreserveSig] int GetMasterVolumeLevel(out float level);
+        [PreserveSig] int GetMasterVolumeLevelScalar(out float level);
+        [PreserveSig] int SetChannelVolumeLevel(uint ch, float level, ref Guid ctx);
+        [PreserveSig] int SetChannelVolumeLevelScalar(uint ch, float level, ref Guid ctx);
+        [PreserveSig] int GetChannelVolumeLevel(uint ch, out float level);
+        [PreserveSig] int GetChannelVolumeLevelScalar(uint ch, out float level);
+        [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid ctx);
+        [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
+    }
+
+    static class Audio
+    {
+        static IMMDeviceEnumerator en;
+        static Guid ctx = Guid.Empty;
+
+        static IAudioEndpointVolume Endpoint()
+        {
+            try
+            {
+                if (en == null) en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+                IMMDevice dev;
+                if (en.GetDefaultAudioEndpoint(0, 1, out dev) != 0 || dev == null) return null;
+                Guid iid = typeof(IAudioEndpointVolume).GUID;
+                object o;
+                int hr = dev.Activate(ref iid, 23, IntPtr.Zero, out o);
+                Marshal.ReleaseComObject(dev);
+                return hr == 0 ? (IAudioEndpointVolume)o : null;
+            }
+            catch { return null; }
+        }
+
+        /// -1 = tidak ada perangkat
+        public static int Level(out bool muted)
+        {
+            muted = false;
+            var ep = Endpoint(); if (ep == null) return -1;
+            try { float v; ep.GetMasterVolumeLevelScalar(out v); ep.GetMute(out muted); return (int)Math.Round(v * 100); }
+            finally { Marshal.ReleaseComObject(ep); }
+        }
+
+        public static void Change(float delta)
+        {
+            var ep = Endpoint(); if (ep == null) return;
+            try
+            {
+                float v; ep.GetMasterVolumeLevelScalar(out v);
+                v = Math.Max(0f, Math.Min(1f, v + delta));
+                ep.SetMasterVolumeLevelScalar(v, ref ctx);
+                if (v > 0) ep.SetMute(false, ref ctx);
+            }
+            finally { Marshal.ReleaseComObject(ep); }
+        }
+
+        static IAudioEndpointVolume watched;
+        static VolumeCallback cb;
+
+        /// Daftarkan notifikasi perubahan volume/mute (dipanggil ulang tiap menit untuk ganti perangkat).
+        public static void Watch(Action changed)
+        {
+            try
+            {
+                if (watched != null && cb != null) { watched.UnregisterControlChangeNotify(cb); Marshal.ReleaseComObject(watched); watched = null; }
+                watched = Endpoint();
+                if (watched == null) return;
+                cb = new VolumeCallback { Changed = changed };
+                watched.RegisterControlChangeNotify(cb);
+            }
+            catch { }
+        }
+
+        public static void ToggleMute()
+        {
+            var ep = Endpoint(); if (ep == null) return;
+            try { bool m; ep.GetMute(out m); ep.SetMute(!m, ref ctx); }
+            finally { Marshal.ReleaseComObject(ep); }
+        }
+    }
+
+    // ===================== STATISTIK SISTEM =====================
+    static class Stats
+    {
+        static ulong lastIdle, lastTotal;
+
+        public static int Cpu()
+        {
+            FILETIME64 idle, kernel, user;
+            if (!N.GetSystemTimes(out idle, out kernel, out user)) return 0;
+            ulong total = kernel.Value + user.Value; // kernel sudah termasuk idle
+            ulong dIdle = idle.Value - lastIdle, dTotal = total - lastTotal;
+            lastIdle = idle.Value; lastTotal = total;
+            if (dTotal == 0) return 0;
+            return (int)Math.Round(100.0 * (1.0 - (double)dIdle / dTotal));
+        }
+
+        public static int Ram()
+        {
+            var m = new MEMORYSTATUSEX(); m.dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX));
+            return N.GlobalMemoryStatusEx(ref m) ? (int)m.dwMemoryLoad : 0;
+        }
+
+        public static int Disk()
+        {
+            try { var d = new DriveInfo("C"); return (int)Math.Round(100.0 * (d.TotalSize - d.TotalFreeSpace) / d.TotalSize); }
+            catch { return 0; }
+        }
+
+        /// -1 = tidak ada baterai
+        public static int Battery(out bool charging)
+        {
+            SYSTEM_POWER_STATUS s; charging = false;
+            if (!N.GetSystemPowerStatus(out s)) return -1;
+            charging = s.ACLineStatus == 1;
+            if ((s.BatteryFlag & 128) != 0 || s.BatteryLifePercent == 255) return -1;
+            return s.BatteryLifePercent;
+        }
+
+        /// 2 = Wi-Fi, 1 = kabel, 0 = putus
+        public static int Network()
+        {
+            try
+            {
+                var up = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up).ToList();
+                if (up.Any(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211)) return 2;
+                if (up.Any(n => n.NetworkInterfaceType == NetworkInterfaceType.Ethernet && !n.Description.ToLower().Contains("virtual") && !n.Description.ToLower().Contains("hyper-v"))) return 1;
+                return 0;
+            }
+            catch { return 0; }
+        }
+    }
+
+    // ===================== TEMA =====================
+    static class T
+    {
+        public static readonly FontFamily UI = new FontFamily("Segoe UI");
+        public static readonly FontFamily UIVar = new FontFamily("Segoe UI Variable Display, Segoe UI");
+        public static readonly FontFamily Icons = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
+
+        public static SolidColorBrush B(uint argb)
+        {
+            var b = new SolidColorBrush(Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb));
+            b.Freeze(); return b;
+        }
+
+        public static readonly Brush TextMain = B(0xF5FFFFFF);
+        public static readonly Brush TextDim = B(0x9EFFFFFF);
+        public static readonly Brush CardFill = B(0x1EFFFFFF);
+        public static readonly Brush CardStroke = B(0x33FFFFFF);
+        public static readonly Brush Track = B(0x26FFFFFF);
+        public static readonly Brush HoverFill = B(0x24FFFFFF);
+        public static readonly Brush Pink = B(0xFFFFAAD7);
+        public static readonly Brush MenuBg = B(0xFF0D0F2A);
+        public static readonly Brush DockFill = B(0xB81A1736);
+        public static readonly Brush TipBg = B(0xFC17142F);
+
+        static Brush accent;
+        public static Brush Accent
+        {
+            get
+            {
+                if (accent == null)
+                {
+                    var g = new LinearGradientBrush(Color.FromRgb(138, 108, 255), Color.FromRgb(255, 140, 200), 0);
+                    g.Freeze(); accent = g;
+                }
+                return accent;
+            }
+        }
+
+        public static TextBlock Text(string s, double size, FontWeight w, Brush fg)
+        {
+            return new TextBlock { Text = s, FontSize = size, FontWeight = w, Foreground = fg, FontFamily = UI, VerticalAlignment = VerticalAlignment.Center };
+        }
+
+        public static TextBlock Glyph(string ch, double size, Brush fg)
+        {
+            return new TextBlock { Text = ch, FontSize = size, Foreground = fg, FontFamily = Icons, VerticalAlignment = VerticalAlignment.Center };
+        }
+
+        public static ToolTip Tip(string text)
+        {
+            return new ToolTip
+            {
+                Content = text, Background = TipBg, Foreground = TextMain, BorderBrush = CardStroke, BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 4, 10, 5), FontFamily = UI, FontSize = 12, HasDropShadow = false
+            };
+        }
+
+        public static Border Card(UIElement child, double width)
+        {
+            return new Border
+            {
+                Width = width, Background = CardFill, BorderBrush = CardStroke, BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(18), Padding = new Thickness(18, 14, 18, 14), Child = child,
+                Margin = new Thickness(0, 0, 0, 12)
+            };
+        }
+
+        /// Tombol datar dengan hover lembut (untuk menu bar).
+        public static Border Item(UIElement content, Action click, string tip)
+        {
+            var b = new Border { Child = content, Padding = new Thickness(8, 0, 8, 0), CornerRadius = new CornerRadius(6), Background = Brushes.Transparent, Margin = new Thickness(1, 3, 1, 3) };
+            b.MouseEnter += delegate { b.Background = HoverFill; };
+            b.MouseLeave += delegate { b.Background = Brushes.Transparent; };
+            if (click != null) b.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { click(); e.Handled = true; };
+            if (tip != null) { b.ToolTip = Tip(tip); ToolTipService.SetPlacement(b, System.Windows.Controls.Primitives.PlacementMode.Bottom); }
+            return b;
+        }
+
+        public static ContextMenu Menu()
+        {
+            return new ContextMenu { FontFamily = UI, FontSize = 13 };
+        }
+
+        public static MenuItem MI(string header, Action click)
+        {
+            var m = new MenuItem { Header = header };
+            if (click != null) m.Click += delegate { click(); };
+            return m;
+        }
+    }
+}

@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Windows;
+using System.Windows.Threading;
+
+namespace Senja
+{
+    static class Program
+    {
+        [STAThread]
+        static void Main(string[] args)
+        {
+            if (args.Length == 2 && args[0] == "--default-pins") { File.WriteAllText(args[1], Shell.DefaultPins()); return; }
+
+            bool created;
+            var mutex = new Mutex(true, "Local\\SenjaShell", out created);
+            if (!created)
+            {
+                try { if (!mutex.WaitOne(6000)) return; } catch (AbandonedMutexException) { }
+            }
+
+            AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e)
+            {
+                Shell.Log("CRASH: " + e.ExceptionObject);
+                Shell.RestoreTaskbar();
+            };
+            AppDomain.CurrentDomain.ProcessExit += delegate { Shell.RestoreTaskbar(); };
+
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.DispatcherUnhandledException += delegate(object s, DispatcherUnhandledExceptionEventArgs e)
+            {
+                Shell.Log("Error: " + e.Exception);
+                e.Handled = true; // jangan sampai seluruh shell mati karena satu error kecil
+            };
+            app.Startup += delegate { Shell.Start(); };
+            try { app.Run(); }
+            finally { Shell.RestoreTaskbar(); mutex.ReleaseMutex(); }
+        }
+    }
+
+    static class Shell
+    {
+        public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SenjaShell");
+        public static string PinsFile { get { return Path.Combine(Dir, "pins.txt"); } }
+
+        public static List<DockItem> Pins = new List<DockItem>();
+        public static MenuBar Bar;
+        public static DockWindow Dock;
+        public static Dashboard Dash;
+
+        static DispatcherTimer taskbarTimer;
+        static DateTime revealUntil = DateTime.MinValue;
+        static FileSystemWatcher pinsWatcher;
+        public static bool TaskbarRevealed { get { return DateTime.Now < revealUntil; } }
+
+        public static void Start()
+        {
+            Directory.CreateDirectory(Dir);
+            Log("Senja Shell mulai");
+            LoadPins();
+
+            WinEvents.Start();
+
+            Bar = new MenuBar();
+            Bar.Show();
+
+            Dash = new Dashboard();
+            Dash.PlaceTopLeft(MenuBar.BarH);
+            Dash.Show();
+
+            Dock = new DockWindow();
+            Dock.Show();
+
+            HideTaskbar();
+            WinEvents.WindowsChanged += delegate { if (!TaskbarRevealed) HideTaskbar(); };
+            WinEvents.ForegroundChanged += delegate { if (!TaskbarRevealed) HideTaskbar(); };
+            taskbarTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            taskbarTimer.Tick += delegate { if (!TaskbarRevealed) HideTaskbar(); };
+            taskbarTimer.Start();
+
+            // lepas memori awal WPF yang tidak terpakai lagi
+            var trim = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+            trim.Tick += delegate { trim.Stop(); GC.Collect(); GC.WaitForPendingFinalizers(); N.EmptyWorkingSet(Process.GetCurrentProcess().Handle); };
+            trim.Start();
+
+            // Posisi dock/dashboard dihitung dari ukuran layar saat mulai; restart lebih andal daripada menghitung ulang semuanya.
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += delegate
+            {
+                Application.Current.Dispatcher.BeginInvoke(new Action(delegate { Log("Pengaturan layar berubah, restart"); Restart(); }));
+            };
+
+            try
+            {
+                pinsWatcher = new FileSystemWatcher(Dir, "pins.txt") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size };
+                pinsWatcher.Changed += delegate { Application.Current.Dispatcher.BeginInvoke(new Action(ReloadPins)); };
+                pinsWatcher.EnableRaisingEvents = true;
+            }
+            catch { }
+        }
+
+        // ---------------- taskbar ----------------
+        static IEnumerable<IntPtr> TaskbarWindows()
+        {
+            var main = N.FindWindow("Shell_TrayWnd", null);
+            if (main != IntPtr.Zero) yield return main;
+            IntPtr h = IntPtr.Zero;
+            while ((h = N.FindWindowEx(IntPtr.Zero, h, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero) yield return h;
+        }
+
+        static void HideTaskbar()
+        {
+            foreach (var h in TaskbarWindows()) if (N.IsWindowVisible(h)) N.ShowWindow(h, N.SW_HIDE);
+        }
+
+        public static void RestoreTaskbar()
+        {
+            try { foreach (var h in TaskbarWindows()) N.ShowWindow(h, N.SW_SHOW); } catch { }
+        }
+
+        /// Tampilkan taskbar asli 10 detik (untuk ikon tray aplikasi background).
+        public static void RevealTaskbar()
+        {
+            revealUntil = DateTime.Now.AddSeconds(10);
+            var main = N.FindWindow("Shell_TrayWnd", null);
+            if (main == IntPtr.Zero) return;
+            N.ShowWindow(main, N.SW_SHOW);
+            N.SetForegroundWindow(main);
+        }
+
+        // ---------------- pin ----------------
+        const string PinsHeader =
+            "# Daftar aplikasi di Dock Senja.  Format:  Nama | Target | Argumen (opsional)\r\n" +
+            "# Target bisa path .exe atau shell:AppsFolder\\<AppID>  (lihat AppID dengan PowerShell: Get-StartApps)\r\n" +
+            "# Simpan file ini, dock langsung ter-update.\r\n";
+
+        /// Isi awal dock: File Explorer, aplikasi yang disematkan di taskbar Windows, lalu Settings.
+        public static string DefaultPins()
+        {
+            var lines = new List<string> { "File Explorer | shell:AppsFolder\\Microsoft.Windows.Explorer" };
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
+            if (Directory.Exists(dir))
+            {
+                var wshType = Type.GetTypeFromProgID("WScript.Shell");
+                object wsh = Activator.CreateInstance(wshType);
+                foreach (var lnk in Directory.GetFiles(dir, "*.lnk"))
+                {
+                    try
+                    {
+                        object sc = wshType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, wsh, new object[] { lnk });
+                        string target = (string)sc.GetType().InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, sc, null);
+                        string args = (string)sc.GetType().InvokeMember("Arguments", System.Reflection.BindingFlags.GetProperty, null, sc, null);
+                        string name = Path.GetFileNameWithoutExtension(lnk);
+                        if (string.IsNullOrEmpty(target))
+                        {
+                            // aplikasi Store tidak punya path exe, hanya AppID
+                            string aumid = N.FileAumid(lnk);
+                            if (aumid != null) lines.Add(name + " | shell:AppsFolder\\" + aumid);
+                        }
+                        else if (!target.EndsWith("\\explorer.exe", StringComparison.OrdinalIgnoreCase))
+                            lines.Add(name + " | " + target + (string.IsNullOrEmpty(args) ? "" : " | " + args));
+                    }
+                    catch (Exception ex) { Log("Pin taskbar " + lnk + ": " + ex.Message); }
+                }
+            }
+            lines.Add("Settings | shell:AppsFolder\\windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel");
+            return PinsHeader + string.Join("\r\n", lines.Distinct()) + "\r\n";
+        }
+
+        static void LoadPins()
+        {
+            if (!File.Exists(PinsFile)) File.WriteAllText(PinsFile, DefaultPins());
+            var list = new List<DockItem>();
+            string[] lines;
+            try { lines = File.ReadAllLines(PinsFile); } catch { return; }
+            foreach (var raw in lines)
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("#")) continue;
+                var parts = line.Split('|');
+                if (parts.Length < 2 || parts[0].Trim().Length == 0) continue;
+                list.Add(DockItem.FromTarget(parts[0].Trim(), parts[1].Trim(), parts.Length > 2 ? parts[2].Trim() : null, true));
+            }
+            Pins = list;
+        }
+
+        static void ReloadPins()
+        {
+            try
+            {
+                Thread.Sleep(150);
+                LoadPins();
+                if (Dock != null) Dock.Refresh();
+                if (Dash != null) Dash.BuildApps();
+            }
+            catch (Exception ex) { Log("Reload pins: " + ex.Message); }
+        }
+
+        static void SavePins()
+        {
+            File.WriteAllText(PinsFile, PinsHeader +string.Join("\r\n", Pins.Select(p => p.Name + " | " + p.Target + (p.Args != null ? " | " + p.Args : ""))) + "\r\n");
+        }
+
+        public static void Pin(DockItem it)
+        {
+            if (Pins.Any(p => p.Key == it.Key)) return;
+            var pin = DockItem.FromTarget(it.Name, it.Target, it.Args, true);
+            if (pin.IconPath == null) pin.IconPath = it.IconPath;
+            Pins.Add(pin);
+            SavePins();
+        }
+
+        public static void Unpin(DockItem it)
+        {
+            Pins.RemoveAll(p => p.Key == it.Key);
+            SavePins();
+        }
+
+        // ---------------- keluar / restart ----------------
+        public static void Exit()
+        {
+            Log("Keluar");
+            WinEvents.Stop();
+            if (Bar != null) Bar.Unregister();
+            RestoreTaskbar();
+            Application.Current.Shutdown();
+        }
+
+        public static void Restart()
+        {
+            Process.Start(Process.GetCurrentProcess().MainModule.FileName);
+            Exit();
+        }
+
+        static bool? dbg;
+        /// Log diagnostik, aktif hanya bila file %APPDATA%\SenjaShell\debug ada.
+        public static void Debug(string msg)
+        {
+            if (dbg == null) dbg = File.Exists(Path.Combine(Dir, "debug"));
+            if (dbg.Value) Log("[debug] " + msg);
+        }
+
+        public static void Log(string msg)
+        {
+            try
+            {
+                var f = Path.Combine(Dir, "log.txt");
+                if (File.Exists(f) && new FileInfo(f).Length > 512 * 1024) File.Delete(f);
+                File.AppendAllText(f, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + msg + "\r\n");
+            }
+            catch { }
+        }
+    }
+}
