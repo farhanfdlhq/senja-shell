@@ -195,8 +195,11 @@ namespace Senja
             var titleBar = TitleBar();
             DockPanel.SetDock(titleBar, Dock.Top);
             root.Children.Add(titleBar);
-            DockPanel.SetDock(buttons, Dock.Bottom);
-            root.Children.Add(buttons);
+            var footer = new Grid();
+            footer.Children.Add(new TextBlock { Text = "Senja Shell " + Shell.Version, Foreground = T.TextDim, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 8, 0, 20) });
+            footer.Children.Add(buttons);
+            DockPanel.SetDock(footer, Dock.Bottom);
+            root.Children.Add(footer);
             root.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = body });
             Content = root;
             // WindowChrome: saat dimaksimalkan, tepi jendela keluar layar sebesar bingkai sistem

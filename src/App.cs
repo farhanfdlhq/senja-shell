@@ -58,7 +58,8 @@ namespace Senja
 
     static class Shell
     {
-        public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SenjaShell");
+        public static readonly string Version = typeof(Shell).Assembly.GetName().Version.ToString(3);
+        public static readonly string Dir =Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SenjaShell");
         public static string PinsFile { get { return Path.Combine(Dir, "pins.txt"); } }
 
         public static List<DockItem> Pins = new List<DockItem>();

@@ -1,2 +1,11 @@
 *.exe
 .codegraph/
+*.log
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+*.pem
+pins.txt
+settings.txt

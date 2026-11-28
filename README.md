@@ -8,7 +8,7 @@
 
 ![Desktop dengan Senja Shell: menu bar di atas, dashboard di kiri, dock di bawah](docs/desktop.jpg)
 
-> Status: beta. Baru diuji di Windows 11 25H2, satu monitor, skala 125%.
+> Versi 0.1.0 (beta). Baru diuji di Windows 11 25H2, satu monitor, skala 125%. Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
 
 ## Isi
 
@@ -53,10 +53,6 @@ Jalankan `SenjaShell.exe`.
 - Hanya monitor utama.
 - Teks antarmuka masih berbahasa Indonesia.
 - Tombol media di pratinjau (seperti putar/jeda Spotify di taskbar Windows) belum didukung.
-
-## Logo
-
-Bingkai jendela dengan menu bar, dan matahari senja yang terbit dari tepi bawahnya. File sumber ada di [`docs/logo/`](docs/logo/).
 
 ## Lisensi
 

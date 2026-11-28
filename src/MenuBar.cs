@@ -98,6 +98,9 @@ namespace Senja
         ContextMenu BuildMenu()
         {
             var m = T.Menu();
+            var about = T.MI("Senja Shell " + Shell.Version, null); about.IsEnabled = false;
+            m.Items.Add(about);
+            m.Items.Add(new Separator());
             m.Items.Add(T.MI("Start menu", delegate { N.PressKeys(N.VK_LWIN); }));
             m.Items.Add(new Separator());
             m.Items.Add(T.MI("Pengaturan...", delegate { Process.Start(Process.GetCurrentProcess().MainModule.FileName, "--settings"); }));
