@@ -86,12 +86,15 @@ namespace Senja
             return path != null && File.Exists(path) ? path : null;
         }
 
+        static readonly string ownExe = Process.GetCurrentProcess().MainModule.FileName;
+
         public static BitmapSource Icon(string parsingName)
         {
             if (string.IsNullOrEmpty(parsingName)) return null;
             BitmapSource b;
             if (icons.TryGetValue(parsingName, out b)) return b;
-            b = N.ShellIcon(parsingName, 96);
+            // ikon program sendiri dari resource: cache ikon Windows bisa masih menyimpan ikon versi lama setelah update
+            b = string.Equals(parsingName, ownExe, StringComparison.OrdinalIgnoreCase) ? SettingsWindow.AppIcon(64) : N.ShellIcon(parsingName, 96);
             icons[parsingName] = b;
             return b;
         }
@@ -106,9 +109,9 @@ namespace Senja
             if (string.IsNullOrEmpty(n) && !string.IsNullOrEmpty(exe))
             {
                 try { n = FileVersionInfo.GetVersionInfo(exe).FileDescription; } catch { }
-                if (string.IsNullOrEmpty(n)) n = System.IO.Path.GetFileNameWithoutExtension(exe);
+                if (string.IsNullOrWhiteSpace(n)) n = System.IO.Path.GetFileNameWithoutExtension(exe);
             }
-            if (string.IsNullOrEmpty(n)) n = "Aplikasi";
+            if (string.IsNullOrWhiteSpace(n)) n = "Aplikasi";
             n = n.Trim();
             names[key] = n;
             return n;
@@ -232,7 +235,8 @@ namespace Senja
 
     {
 
-        const double IconSz = 48, Spacing = 8, Pad = 9, BottomGap = 8, Headroom = 34, Magnify = 0.55;
+        static readonly double IconSz = Config.IconSize, Magnify = Config.Magnify ? 0.55 : 0, Headroom = Config.IconSize * 0.55 + 8;
+        const double Spacing = 8, Pad = 9, BottomGap = 8;
 
 
 
@@ -248,7 +252,8 @@ namespace Senja
 
         List<double> baseCenters = new List<double>();
 
-        const double BgH = 70, Slack = 80;
+        static readonly double BgH = IconSz + 22;
+        const double Slack = 80;
 
         StackPanel panel;
 
@@ -913,7 +918,7 @@ namespace Senja
 
 
 
-            bool want = !Shell.TaskbarRevealed && (atEdge || overDock || menuOpen || Preview.IsOpen || !overlap);
+            bool want = !Shell.TaskbarRevealed && (atEdge || overDock || menuOpen || Preview.IsOpen || !overlap || !Config.DockAutoHide);
             // polling cepat hanya selama dock tampil di atas jendela (mis. baru dimunculkan dari tepi bawah)
             var iv = TimeSpan.FromMilliseconds(shown && overlap ? 200 : 1000);
             if (hideTimer.Interval != iv) hideTimer.Interval = iv;

@@ -14,6 +14,20 @@ namespace Senja
         [STAThread]
         static void Main(string[] args)
         {
+            if (args.Length == 1 && args[0] == "--self-test") { Environment.Exit(SelfTest.Run()); }
+            if (args.Length == 1 && args[0] == "--settings")
+            {
+                bool first;
+                using (new Mutex(true, "Local\\SenjaShellSettings", out first))
+                {
+                    if (!first) return;
+                    Directory.CreateDirectory(Shell.Dir);
+                    Config.Load();
+                    try { new Application().Run(new SettingsWindow()); }
+                    catch (Exception ex) { Shell.Log("Pengaturan crash: " + ex); }
+                }
+                return;
+            }
             if (args.Length == 2 && args[0] == "--default-pins") { File.WriteAllText(args[1], Shell.DefaultPins()); return; }
 
             bool created;
@@ -54,12 +68,13 @@ namespace Senja
 
         static DispatcherTimer taskbarTimer;
         static DateTime revealUntil = DateTime.MinValue;
-        static FileSystemWatcher pinsWatcher;
+        static FileSystemWatcher pinsWatcher, settingsWatcher;
         public static bool TaskbarRevealed { get { return DateTime.Now < revealUntil; } }
 
         public static void Start()
         {
             Directory.CreateDirectory(Dir);
+            Config.Load();
             Log("Senja Shell mulai");
             LoadPins();
 
@@ -68,9 +83,12 @@ namespace Senja
             Bar = new MenuBar();
             Bar.Show();
 
-            Dash = new Dashboard();
-            Dash.PlaceTopLeft(MenuBar.BarH);
-            Dash.Show();
+            if (Config.Dashboard)
+            {
+                Dash = new Dashboard();
+                Dash.PlaceTopLeft(MenuBar.BarH);
+                Dash.Show();
+            }
 
             Dock = new DockWindow();
             Dock.Show();
@@ -97,6 +115,9 @@ namespace Senja
             {
                 pinsWatcher = new FileSystemWatcher(Dir, "pins.txt") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size };
                 pinsWatcher.Changed += delegate { Application.Current.Dispatcher.BeginInvoke(new Action(ReloadPins)); };
+                settingsWatcher = new FileSystemWatcher(Dir, "settings.txt") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size };
+                settingsWatcher.Changed += delegate { Application.Current.Dispatcher.BeginInvoke(new Action(Restart)); };
+                settingsWatcher.EnableRaisingEvents = true;
                 pinsWatcher.EnableRaisingEvents = true;
             }
             catch { }
@@ -170,7 +191,7 @@ namespace Senja
             return PinsHeader + string.Join("\r\n", lines.Distinct()) + "\r\n";
         }
 
-        static void LoadPins()
+        public static void LoadPins()
         {
             if (!File.Exists(PinsFile)) File.WriteAllText(PinsFile, DefaultPins());
             var list = new List<DockItem>();
@@ -199,7 +220,7 @@ namespace Senja
             catch (Exception ex) { Log("Reload pins: " + ex.Message); }
         }
 
-        static void SavePins()
+        public static void SavePins()
         {
             File.WriteAllText(PinsFile, PinsHeader +string.Join("\r\n", Pins.Select(p => p.Name + " | " + p.Target + (p.Args != null ? " | " + p.Args : ""))) + "\r\n");
         }
@@ -229,8 +250,12 @@ namespace Senja
             Application.Current.Shutdown();
         }
 
+        static bool restarting;
+
         public static void Restart()
         {
+            if (restarting) return; // watcher file sering memicu dua kali per simpan
+            restarting = true;
             Process.Start(Process.GetCurrentProcess().MainModule.FileName);
             Exit();
         }

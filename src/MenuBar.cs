@@ -100,7 +100,7 @@ namespace Senja
             var m = T.Menu();
             m.Items.Add(T.MI("Start menu", delegate { N.PressKeys(N.VK_LWIN); }));
             m.Items.Add(new Separator());
-            m.Items.Add(T.MI("Edit daftar aplikasi di Dock", delegate { Process.Start("notepad.exe", "\"" + Shell.PinsFile + "\""); }));
+            m.Items.Add(T.MI("Pengaturan...", delegate { Process.Start(Process.GetCurrentProcess().MainModule.FileName, "--settings"); }));
             m.Items.Add(T.MI("Muat ulang Senja Shell", Shell.Restart));
             m.Items.Add(T.MI("Keluar (kembalikan taskbar Windows)", Shell.Exit));
             return m;

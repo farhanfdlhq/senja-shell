@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Senja Shell — Logo Design Exploration</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background: #FAFAFA;
+            color: #1A1A1A;
+            overflow-x: hidden;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+        }
+
+        /* Subtle grain texture */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Smooth scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Logo hover effects */
+        .logo-card {
+            transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .logo-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .logo-canvas {
+            position: relative;
+            transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Aura effect on hover */
+        .logo-aura {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, rgba(255,255,255,0.4) 0%, transparent 70%);
+            border-radius: 50%;
+            transform: scale(0.5);
+            opacity: 0;
+            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+            filter: blur(40px);
+            pointer-events: none;
+        }
+
+        .logo-card:hover .logo-aura {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        /* Divider animation */
+        .divider-line {
+            width: 0;
+            height: 1px;
+            background: #1A1A1A;
+            opacity: 0.2;
+            transition: width 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .logo-card:hover .divider-line {
+            width: 100%;
+        }
+
+        /* Showcase image effects */
+        .showcase-img {
+            transition: transform 0.5s ease, box-shadow 0.5s ease;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .showcase-img:hover {
+            transform: scale(1.02);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.12);
+        }
+
+        /* Typography refinements */
+        .tracking-ultra-wide {
+            letter-spacing: 0.2em;
+        }
+
+        .text-balance {
+            text-wrap: balance;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const Logo1 = () => (<svg viewBox="0 0 100 100" className="w-full h-full"><path d="M32 58 A22 22 0 0 1 76 58 Z" fill="currentColor"/><line x1="16" y1="58" x2="84" y2="58" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/><line x1="30" y1="68" x2="70" y2="68" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/><line x1="42" y1="77" x2="60" y2="77" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/></svg>);
+        const Logo2 = () => (<svg viewBox="0 0 100 100" className="w-full h-full"><circle cx="40" cy="40" r="15" fill="currentColor"/><rect x="18" y="64" width="64" height="16" rx="8" fill="currentColor"/></svg>);
+        const Logo3 = () => (<svg viewBox="0 0 100 100" className="w-full h-full"><path d="M24 62 A26 26 0 0 1 76 62" fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round"/><circle cx="50" cy="62" r="7" fill="currentColor"/></svg>);
+        const Logo4 = () => (<svg viewBox="0 0 100 100" className="w-full h-full"><rect x="18" y="18" width="64" height="64" rx="14" fill="none" stroke="currentColor" strokeWidth="4"/><line x1="18" y1="32" x2="82" y2="32" stroke="currentColor" strokeWidth="4"/><path d="M34 82 A16 16 0 0 1 66 82 Z" fill="currentColor"/></svg>);
+        const Logo5 = () => (<svg viewBox="0 0 100 100" className="w-full h-full"><circle cx="22" cy="66" r="7" fill="currentColor"/><circle cx="26" cy="49" r="6" fill="currentColor"/><circle cx="37" cy="40" r="5" fill="currentColor"/><circle cx="50" cy="38" r="4.2" fill="currentColor"/><circle cx="63" cy="40" r="3.5" fill="currentColor"/><circle cx="73" cy="49" r="2.8" fill="currentColor"/><circle cx="78" cy="61" r="2.2" fill="currentColor"/><line x1="14" y1="76" x2="86" y2="76" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/></svg>);
+        const Logo6 = () => (<svg viewBox="0 0 100 100" className="w-full h-full"><path d="M14 64 C 34 40, 54 80, 86 50" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round"/><circle cx="66" cy="30" r="7" fill="currentColor"/></svg>);
+
+        const LogoShowcase = () => {
+            const logos = [
+                { Component: Logo1, title: "1. Horizon", subtitle: "MATAHARI TERBENAM", philosophy: "Matahari setengah tenggelam di garis cakrawala, dengan dua garis pantulan di bawahnya. Paling harfiah: senja. Matahari sedikit digeser ke kanan agar tidak simetris kaku." },
+                { Component: Logo2, title: "2. Dock", subtitle: "MATAHARI DI ATAS DOCK", philosophy: "Matahari bulat melayang di atas dock. Menggabungkan dua inti produk: senja dan dock bergaya macOS. Matahari di kiri memberi ketegangan visual." },
+                { Component: Logo3, title: "3. Busur", subtitle: "CINCIN SENJA", philosophy: "Busur tebal setengah lingkaran dengan satu titik matahari di dasarnya. Minimal dan kuat, tetap terbaca di ukuran 16 px." },
+                { Component: Logo4, title: "4. Jendela", subtitle: "MENU BAR + MATAHARI TERBIT", philosophy: "Bingkai jendela dengan garis menu bar di atas, dan matahari yang muncul dari tepi bawah. Paling dekat dengan fungsi: shell untuk desktop." },
+                { Component: Logo5, title: "5. Titik", subtitle: "MATAHARI YANG MEMUDAR", philosophy: "Busur titik yang mengecil dari kiri ke kanan, seperti cahaya yang memudar saat senja, di atas garis cakrawala." },
+                { Component: Logo6, title: "6. Pita", subtitle: "GELOMBANG WALLPAPER", philosophy: "Satu gelombang tebal mengambil bentuk pita cahaya pada wallpaper senja, dengan matahari kecil di atasnya. Paling organik dan khas." },
+            ];
+
+            return (
+                <div className="min-h-screen flex flex-col items-center py-20 px-6">
+
+                    {/* Header */}
+                    <div className="text-center mb-20 max-w-3xl">
+                        <h1 className="text-6xl md:text-7xl font-extralight tracking-wider mb-6">
+                            Senja Shell
+                        </h1>
+                        <p className="font-mono text-xs opacity-40 uppercase tracking-ultra-wide mb-8">
+                            macOS-style shell for Windows · eksplorasi logo
+                        </p>
+                        <div className="w-12 h-[1px] bg-[#1A1A1A] mx-auto opacity-30"></div>
+                    </div>
+
+                    {/* Logo Grid */}
+                    <div className="max-w-7xl w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-16 mb-32">
+                        {logos.map((logo, index) => (
+                            <div key={index} className="flex flex-col items-center logo-card cursor-pointer">
+
+                                {/* Logo Canvas */}
+                                <div className="w-64 h-64 mb-10 flex items-center justify-center relative">
+                                    <div className="logo-aura"></div>
+                                    <div className="w-32 h-32 relative z-10 logo-canvas">
+                                        <logo.Component />
+                                    </div>
+                                </div>
+
+                                {/* Text Description */}
+                                <div className="text-center w-full px-4">
+                                    <h2 className="text-xl font-medium tracking-wider mb-2 uppercase">
+                                        {logo.title}
+                                    </h2>
+                                    <h3 className="text-xs font-mono opacity-50 tracking-widest mb-6">
+                                        {logo.subtitle}
+                                    </h3>
+                                    <p className="text-sm leading-relaxed opacity-70 text-left font-light text-balance">
+                                        {logo.philosophy}
+                                    </p>
+                                </div>
+
+                                {/* Bottom Divider */}
+                                <div className="divider-line mt-8 mx-auto"></div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Showcase Images Section */}
+                    
+
+                    {/* Footer */}
+                    <div className="mt-32 max-w-2xl text-center">
+                        <p className="font-mono text-xs opacity-40 uppercase tracking-ultra-wide leading-loose">
+                            Generated with Logo Generator<br/>
+                            2026
+                        </p>
+                    </div>
+
+                </div>
+            );
+        };
+
+        ReactDOM.render(<LogoShowcase />, document.getElementById('root'));
+    </script>
+
+</body>
+</html>
