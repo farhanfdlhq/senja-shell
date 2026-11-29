@@ -21,7 +21,13 @@ namespace Senja
                 bool first;
                 using (new Mutex(true, "Local\\SenjaShellSettings", out first))
                 {
-                    if (!first) return;
+                    if (!first)
+                    {
+                        // sudah terbuka (mungkin diminimize atau tertutup jendela lain): bawa ke depan
+                        IntPtr h = N.FindWindow(null, "Pengaturan Senja Shell");
+                        if (h != IntPtr.Zero) { if (N.IsIconic(h)) N.ShowWindow(h, N.SW_RESTORE); N.SetForegroundWindow(h); }
+                        return;
+                    }
                     Directory.CreateDirectory(Shell.Dir);
                     Config.Load();
                     try { new Application().Run(new SettingsWindow()); }

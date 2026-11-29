@@ -83,18 +83,35 @@ namespace Senja
         /// (jalan keluar bila Senja Shell dimatikan paksa sehingga taskbar tidak kembali).
         public static string StartMenuDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Senja Shell"); } }
 
+        /// Dipanggil tiap Senja Shell mulai. Shortcut ditulis ulang bila belum ada atau masih menunjuk exe lain
+        /// (mis. versi baru diunduh ke folder berbeda): tanpa ini "Pulihkan Taskbar" bisa menunjuk exe yang sudah dihapus.
         public static void EnsureStartMenu()
         {
             try
             {
                 string dir = StartMenuDir;
                 Directory.CreateDirectory(dir);
-                string settings = Path.Combine(dir, "Pengaturan Senja Shell.lnk");
-                if (!File.Exists(settings)) Shortcut(settings, Exe, "--settings");
-                string fixLnk = Path.Combine(dir, "Pulihkan Taskbar.lnk");
-                if (!File.Exists(fixLnk)) Shortcut(fixLnk, Exe, "--restore-taskbar");
+                Refresh(Path.Combine(dir, "Pengaturan Senja Shell.lnk"), "--settings", true);
+                Refresh(Path.Combine(dir, "Pulihkan Taskbar.lnk"), "--restore-taskbar", true);
+                Refresh(Lnk, null, false); // autostart: hanya diperbarui bila memang diaktifkan
             }
             catch (Exception ex) { Shell.Log("Shortcut Start menu: " + ex.Message); }
+        }
+
+        static void Refresh(string lnk, string args, bool create)
+        {
+            bool exists = File.Exists(lnk);
+            if (!exists && !create) return;
+            if (exists && string.Equals(TargetOf(lnk), Exe, StringComparison.OrdinalIgnoreCase)) return;
+            Shortcut(lnk, Exe, args);
+        }
+
+        static string TargetOf(string lnk)
+        {
+            var t = Type.GetTypeFromProgID("WScript.Shell");
+            object wsh = Activator.CreateInstance(t);
+            object sc = t.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, wsh, new object[] { lnk });
+            return (string)sc.GetType().InvokeMember("TargetPath", BindingFlags.GetProperty, null, sc, null);
         }
     }
 
@@ -229,49 +246,54 @@ namespace Senja
             body.Children.Add(boardTheme);
             body.Children.Add(Hint("Widget yang ditampilkan"));
             var names = new Dictionary<string, string> { { "system", "Monitor sistem" }, { "sticky", "Sticky note" }, { "calendar", "Kalender & agenda" } };
-            var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
+            var widgetList = new StackPanel();
             foreach (var w in Config.AllWidgets)
             {
                 var cb = Check(names[w], Config.Widgets.Contains(w));
-                cb.Tag = w; widgetChecks.Add(cb); grid.Children.Add(cb);
+                cb.Tag = w; widgetChecks.Add(cb); widgetList.Children.Add(cb);
             }
-            body.Children.Add(grid);
+            body.Children.Add(widgetList);
+            // tema dan widget tidak berlaku saat papan dimatikan
+            Action boardOn = delegate { boardTheme.IsEnabled = widgetList.IsEnabled = dashboard.IsChecked == true; };
+            dashboard.Checked += delegate { boardOn(); };
+            dashboard.Unchecked += delegate { boardOn(); };
+            boardOn();
 
             body.Children.Add(Heading("Umum"));
             autostart = Check("Jalankan Senja Shell saat Windows mulai", Autostart.Enabled);
             body.Children.Add(autostart);
-
-            body.Children.Add(Heading("Tentang"));
-            body.Children.Add(new TextBlock { Text = "Senja Shell " + Shell.Version, Foreground = T.TextMain, Margin = new Thickness(0, 0, 0, 8) });
-            var log = Card(new ScrollViewer { MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = Changelog() });
-            log.Visibility = Visibility.Collapsed; log.Margin = new Thickness(0, 10, 0, 0);
-            Border logBtn = null;
-            logBtn = Button("Lihat riwayat versi", false, delegate
-            {
-                bool show = log.Visibility != Visibility.Visible;
-                log.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-                ((TextBlock)logBtn.Child).Text = show ? "Tutup riwayat versi" : "Lihat riwayat versi";
-            });
-            logBtn.HorizontalAlignment = HorizontalAlignment.Left;
-            body.Children.Add(logBtn);
-            body.Children.Add(log);
-            var uninstall = Button("Uninstall Senja Shell", false, Uninstall);
-            ((TextBlock)uninstall.Child).Foreground = T.B(0xFFFF8A80);
-            uninstall.HorizontalAlignment = HorizontalAlignment.Left; uninstall.Margin = new Thickness(0, 10, 0, 0);
-            body.Children.Add(uninstall);
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(24, 8, 24, 20) };
             buttons.Children.Add(Button("Batal", false, Close));
             var save = Button("Simpan", true, Save); save.Margin = new Thickness(10, 0, 0, 0);
             buttons.Children.Add(save);
 
+            var pages = new FrameworkElement[] { body, AboutPage(), new Border { Margin = new Thickness(24, 20, 24, 20), Child = Changelog() } };
+            var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = body };
+            var tabBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 0, 20, 0) };
+            var tabs = new List<Border>();
+            foreach (var name in new[] { "Konfigurasi", "Tentang", "Log versi" })
+            {
+                int idx = tabs.Count;
+                tabs.Add(Tab(name, delegate
+                {
+                    scroll.Content = pages[idx]; scroll.ScrollToTop();
+                    buttons.Visibility = idx == 0 ? Visibility.Visible : Visibility.Collapsed; // Simpan hanya untuk konfigurasi
+                    for (int j = 0; j < tabs.Count; j++) SetTab(tabs[j], j == idx);
+                }));
+                tabBar.Children.Add(tabs[idx]);
+            }
+            SetTab(tabs[0], true);
+
             var root = new DockPanel();
             var titleBar = TitleBar();
             DockPanel.SetDock(titleBar, Dock.Top);
             root.Children.Add(titleBar);
+            DockPanel.SetDock(tabBar, Dock.Top);
+            root.Children.Add(tabBar);
             DockPanel.SetDock(buttons, Dock.Bottom);
             root.Children.Add(buttons);
-            root.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = body });
+            root.Children.Add(scroll);
             Content = root;
             // WindowChrome: saat dimaksimalkan, tepi jendela keluar layar sebesar bingkai sistem
             StateChanged += delegate { root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0); };
@@ -294,25 +316,115 @@ namespace Senja
             using (var r = new StreamReader(s)) return r.ReadToEnd();
         }
 
-        /// CHANGELOG.md (tersemat di program) ditampilkan sebagai daftar: versi, kelompok, poin.
+        /// CHANGELOG.md (tersemat di program) sebagai timeline: titik per versi, garis menyambung ke versi sebelumnya.
         static FrameworkElement Changelog()
         {
             var sp = new StackPanel();
             string text = ChangelogText();
             if (text == null) { sp.Children.Add(Hint("Riwayat versi tidak tersedia.")); return sp; }
+            var accent = T.B(0xFF7046EE);
+            StackPanel cur = null;
+            Border tail = null;
             foreach (var raw in text.Split('\n'))
             {
-                string l = raw.TrimEnd('\r').Replace("`", "");
+                string l = raw.TrimEnd('\r').Replace("`", "").Replace("**", "");
                 if (l.StartsWith("## "))
-                    sp.Children.Add(new TextBlock { Text = l.Substring(3).Replace("[", "").Replace("]", ""), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = T.TextMain, Margin = new Thickness(0, sp.Children.Count == 0 ? 0 : 14, 0, 2) });
+                {
+                    bool latest = cur == null;
+                    var parts = l.Substring(3).Replace("[", "").Replace("]", "").Split(new[] { " - " }, 2, StringSplitOptions.None);
+                    var row = new Grid();
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) });
+                    row.ColumnDefinitions.Add(new ColumnDefinition());
+                    tail = new Border { Width = 2, Background = T.B(0x33FFFFFF), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, latest ? 10 : 0, 0, 0) };
+                    row.Children.Add(tail);
+                    row.Children.Add(new System.Windows.Shapes.Ellipse { Width = 12, Height = 12, Margin = new Thickness(0, 5, 0, 0), VerticalAlignment = VerticalAlignment.Top,
+                        Fill = latest ? (Brush)accent : T.B(0xFF17142F), Stroke = accent, StrokeThickness = 2 });
+                    cur = new StackPanel { Margin = new Thickness(8, 0, 0, 20) };
+                    Grid.SetColumn(cur, 1);
+                    row.Children.Add(cur);
+                    var head = new StackPanel { Orientation = Orientation.Horizontal };
+                    head.Children.Add(new TextBlock { Text = parts[0], FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = T.TextMain });
+                    if (parts.Length > 1) head.Children.Add(new TextBlock { Text = parts[1], Foreground = T.TextDim, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+                    if (latest) head.Children.Add(new Border { Background = T.B(0x557046EE), CornerRadius = new CornerRadius(6), Padding = new Thickness(7, 1, 7, 2), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                        Child = new TextBlock { Text = "terbaru", FontSize = 11, Foreground = T.TextMain } });
+                    cur.Children.Add(head);
+                    sp.Children.Add(row);
+                }
+                else if (cur == null) continue; // judul dan pengantar berkas
                 else if (l.StartsWith("### "))
-                    sp.Children.Add(new TextBlock { Text = l.Substring(4), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = T.TextDim, Margin = new Thickness(0, 6, 0, 2) });
+                    cur.Children.Add(new TextBlock { Text = l.Substring(4), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = T.TextDim, Margin = new Thickness(0, 8, 0, 2) });
                 else if (l.StartsWith("- "))
-                    sp.Children.Add(new TextBlock { Text = (char)0x2022 + "  " + l.Substring(2), TextWrapping = TextWrapping.Wrap, Foreground = T.TextMain, Margin = new Thickness(4, 1, 0, 1) });
-                else if (l.Length > 0 && !l.StartsWith("#") && !l.StartsWith("Format"))
-                    sp.Children.Add(new TextBlock { Text = l, TextWrapping = TextWrapping.Wrap, Foreground = T.TextDim, Margin = new Thickness(0, 2, 0, 2) });
+                    cur.Children.Add(new TextBlock { Text = (char)0x2022 + "  " + l.Substring(2), TextWrapping = TextWrapping.Wrap, Foreground = T.TextMain, Margin = new Thickness(4, 1, 0, 1) });
+                else if (l.Length > 0)
+                    cur.Children.Add(new TextBlock { Text = l, TextWrapping = TextWrapping.Wrap, Foreground = T.TextDim, Margin = new Thickness(0, 4, 0, 0) });
             }
+            if (tail != null) { tail.VerticalAlignment = VerticalAlignment.Top; tail.Height = 8; } // versi tertua: garis berhenti di titiknya
             return sp;
+        }
+
+        FrameworkElement AboutPage()
+        {
+            var p = new StackPanel { Margin = new Thickness(24, 24, 24, 12) };
+            var head = new DockPanel();
+            var logo = new Image { Width = 56, Height = 56, Margin = new Thickness(0, 0, 14, 0), Source = AppIcon(64) };
+            DockPanel.SetDock(logo, Dock.Left);
+            head.Children.Add(logo);
+            var title = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            title.Children.Add(new TextBlock { Text = "Senja Shell", FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = T.TextMain });
+            title.Children.Add(Hint("Versi " + Shell.Version + (Shell.Version.StartsWith("0.") ? " (beta)" : "")));
+            head.Children.Add(title);
+            p.Children.Add(head);
+            p.Children.Add(new TextBlock { Text = "Menu bar, dock, dan papan desktop bergaya macOS untuk Windows. Satu file program kecil, tanpa aplikasi pihak ketiga, dan tidak mengirim apa pun ke internet.",
+                TextWrapping = TextWrapping.Wrap, Foreground = T.TextMain, Margin = new Thickness(0, 16, 0, 0) });
+
+            p.Children.Add(Heading("Proyek"));
+            p.Children.Add(Hint("Kode sumber terbuka, lisensi MIT."));
+            var gh = Button("Buka halaman GitHub", false, delegate { try { Process.Start(RepoUrl); } catch { } });
+            gh.HorizontalAlignment = HorizontalAlignment.Left; gh.Margin = new Thickness(0, 6, 0, 0);
+            p.Children.Add(gh);
+
+            p.Children.Add(Heading("Darurat"));
+            p.Children.Add(Hint("Kalau taskbar Windows tidak kembali, cari \"Pulihkan Taskbar\" di Start menu."));
+
+            p.Children.Add(Heading("Uninstall"));
+            p.Children.Add(Hint("Menutup Senja Shell, mengembalikan taskbar Windows, lalu menghapus autostart, shortcut Start menu, dan SenjaShell.exe."));
+            var uninstall = Button("Uninstall Senja Shell", false, Uninstall);
+            ((TextBlock)uninstall.Child).Foreground = T.B(0xFFFF8A80);
+            uninstall.HorizontalAlignment = HorizontalAlignment.Left; uninstall.Margin = new Thickness(0, 6, 0, 0);
+            p.Children.Add(uninstall);
+            return p;
+        }
+
+        const string RepoUrl = "https://github.com/farhanfdlhq/senja-shell";
+
+        static Border Tab(string text, Action click)
+        {
+            var b = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 6, 14, 7), Margin = new Thickness(4, 0, 0, 0), Cursor = Cursors.Hand, Focusable = true,
+                Background = Brushes.Transparent, Child = new TextBlock { Text = text } };
+            b.MouseEnter += delegate { if (b.Tag == null) b.Background = T.HoverFill; };
+            b.MouseLeave += delegate { if (b.Tag == null) b.Background = Brushes.Transparent; };
+            T.OnClick(b, click);
+            b.KeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Enter || e.Key == Key.Space) click(); };
+            System.Windows.Automation.AutomationProperties.SetName(b, text);
+            FocusRing(b);
+            return b;
+        }
+
+        /// Garis tepi saat dipilih dengan keyboard (Tab), agar terlihat tombol mana yang aktif.
+        static void FocusRing(Border b)
+        {
+            b.BorderThickness = new Thickness(1.5); b.BorderBrush = Brushes.Transparent; b.FocusVisualStyle = null;
+            b.GotKeyboardFocus += delegate { b.BorderBrush = T.B(0xFFFFAAD7); };
+            b.LostKeyboardFocus += delegate { b.BorderBrush = Brushes.Transparent; };
+        }
+
+        static void SetTab(Border b, bool on)
+        {
+            b.Tag = on ? (object)true : null;
+            b.Background = on ? T.B(0xFF2A2650) : Brushes.Transparent;
+            var t = (TextBlock)b.Child;
+            t.Foreground = on ? T.TextMain : T.TextDim;
+            t.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
         }
 
         TextBlock maxGlyph;
@@ -345,7 +457,7 @@ namespace Senja
             System.Windows.Automation.AutomationProperties.SetName(b, name);
             b.MouseEnter += delegate { b.Background = hover; };
             b.MouseLeave += delegate { b.Background = Brushes.Transparent; };
-            b.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { click(); e.Handled = true; };
+            T.OnClick(b, click);
             return b;
         }
 
@@ -364,7 +476,7 @@ namespace Senja
                 tools.Children.Add(IconButton(0xE711, "Hapus dari dock", true, delegate { pins.RemoveAt(idx); FillPins(); }));
                 DockPanel.SetDock(tools, Dock.Right);
                 g.Children.Add(tools);
-                var img = new Image { Width = 22, Height = 22, Margin = new Thickness(0, 0, 10, 0), Source = AppInfo.Icon(p.IconPath) ?? AppInfo.Icon(p.Target) ?? AppInfo.Icon(p.Exe) };
+                var img = new Image { Width = 22, Height = 22, Margin = new Thickness(0, 0, 10, 0), Source = p.Icon };
                 DockPanel.SetDock(img, Dock.Left);
                 g.Children.Add(img);
                 g.Children.Add(new TextBlock { Text = p.Name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -489,7 +601,7 @@ namespace Senja
 
         static TextBlock Hint(string s)
         {
-            return new TextBlock { Text = s, Foreground = T.TextDim, Margin = new Thickness(0, 0, 0, 4) };
+            return new TextBlock { Text = s, Foreground = T.TextDim, Margin = new Thickness(0, 0, 0, 4), TextWrapping = TextWrapping.Wrap };
         }
 
         static Border Card(UIElement child)
@@ -499,7 +611,7 @@ namespace Senja
 
         static CheckBox Check(string text, bool value)
         {
-            return new CheckBox { Content = text, IsChecked = value, Foreground = T.TextMain, Margin = new Thickness(0, 6, 0, 0) };
+            return new CheckBox { Content = text, IsChecked = value, Foreground = T.TextMain, Margin = new Thickness(0, 8, 0, 0) };
         }
 
         static Border Button(string text, bool primary, Action click)
@@ -509,9 +621,10 @@ namespace Senja
                 Child = new TextBlock { Text = text, Foreground = T.TextMain, FontWeight = primary ? FontWeights.SemiBold : FontWeights.Normal } };
             b.MouseEnter += delegate { b.Background = hover; };
             b.MouseLeave += delegate { b.Background = normal; };
-            b.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { if (b.IsEnabled) click(); e.Handled = true; };
+            T.OnClick(b, delegate { if (b.IsEnabled) click(); });
             b.KeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Enter || e.Key == Key.Space) click(); };
             System.Windows.Automation.AutomationProperties.SetName(b, text);
+            FocusRing(b);
             return b;
         }
 
@@ -524,7 +637,7 @@ namespace Senja
             {
                 b.MouseEnter += delegate { b.Background = T.HoverFill; };
                 b.MouseLeave += delegate { b.Background = Brushes.Transparent; };
-                b.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { click(); e.Handled = true; };
+                T.OnClick(b, click);
             }
             System.Windows.Automation.AutomationProperties.SetName(b, tip);
             return b;
@@ -591,21 +704,26 @@ namespace Senja
     <Setter Property='Template'>
       <Setter.Value>
         <ControlTemplate TargetType='CheckBox'>
-          <StackPanel Orientation='Horizontal' Background='Transparent'>
-            <Border x:Name='Box' Width='20' Height='20' CornerRadius='6' BorderThickness='1.5' BorderBrush='#66FFFFFF' Background='#14FFFFFF' VerticalAlignment='Center'>
-              <TextBlock x:Name='Mark' Text='&#xE73E;' FontFamily='Segoe Fluent Icons, Segoe MDL2 Assets' FontSize='11' Foreground='White'
-                         HorizontalAlignment='Center' VerticalAlignment='Center' Visibility='Collapsed'/>
+          <DockPanel Background='Transparent'>
+            <Border x:Name='Track' DockPanel.Dock='Right' Width='40' Height='22' CornerRadius='11' BorderThickness='1.5' BorderBrush='#66FFFFFF' Background='#14FFFFFF'
+                    VerticalAlignment='Center' Margin='16,0,0,0'>
+              <Ellipse x:Name='Knob' Width='12' Height='12' Fill='#B0FFFFFF' HorizontalAlignment='Left' VerticalAlignment='Center' Margin='4,0,0,0'/>
             </Border>
-            <ContentPresenter Margin='10,0,0,0' VerticalAlignment='Center'/>
-          </StackPanel>
+            <ContentPresenter VerticalAlignment='Center'/>
+          </DockPanel>
           <ControlTemplate.Triggers>
+            <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Track' Property='BorderBrush' Value='#B0FFFFFF'/></Trigger>
+            <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='Track' Property='BorderBrush' Value='#FFFFAAD7'/></Trigger>
             <Trigger Property='IsChecked' Value='True'>
-              <Setter TargetName='Box' Property='Background' Value='{StaticResource Accent}'/>
-              <Setter TargetName='Box' Property='BorderBrush' Value='Transparent'/>
-              <Setter TargetName='Mark' Property='Visibility' Value='Visible'/>
+              <Setter TargetName='Track' Property='Background' Value='{StaticResource Accent}'/>
+              <Setter TargetName='Track' Property='BorderBrush' Value='Transparent'/>
+              <Setter TargetName='Knob' Property='HorizontalAlignment' Value='Right'/>
+              <Setter TargetName='Knob' Property='Margin' Value='0,0,3,0'/>
+              <Setter TargetName='Knob' Property='Width' Value='15'/>
+              <Setter TargetName='Knob' Property='Height' Value='15'/>
+              <Setter TargetName='Knob' Property='Fill' Value='White'/>
             </Trigger>
-            <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Box' Property='BorderBrush' Value='#B0FFFFFF'/></Trigger>
-            <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='Box' Property='BorderBrush' Value='#FFFFAAD7'/></Trigger>
+            <Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.4'/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -647,6 +765,7 @@ namespace Senja
   </Style>
 
   <Style TargetType='ComboBox'>
+    <Style.Triggers><Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.4'/></Trigger></Style.Triggers>
     <Setter Property='Foreground' Value='#F5FFFFFF'/>
     <Setter Property='Cursor' Value='Hand'/>
     <Setter Property='Template'>

@@ -26,7 +26,10 @@ namespace Senja
 
         TextBlock appName, clock, batPct, volIcon, netIcon, charging;
         Border batFill, batItem;
-        Border volItem, netItem;
+        Border volItem, briItem, netItem;
+        int bri = -1;          // kecerahan terakhir yang diketahui; -1 = belum dibaca
+        bool briUnsupported;   // layar tanpa kontrol kecerahan (mis. PC dengan monitor eksternal)
+        double briAcc;         // sisa scroll touchpad yang belum mencapai 1%
         N.WinEventProc fgProc;
         IntPtr fgHook;
         DispatcherTimer timer;
@@ -77,9 +80,27 @@ namespace Senja
             // volume
             volIcon = T.Glyph(G(0xE767), 14, T.TextMain);
             volItem = T.Item(volIcon, QuickSettings, "Volume");
-            volItem.MouseWheel += delegate(object s, MouseWheelEventArgs e) { Audio.Change(e.Delta > 0 ? 0.04f : -0.04f); UpdateAudio(); e.Handled = true; };
-            volItem.MouseRightButtonUp += delegate(object s, MouseButtonEventArgs e) { Audio.ToggleMute(); UpdateAudio(); e.Handled = true; };
+            // 4% per takik roda mouse; touchpad mengirim takik kecil sehingga perubahannya halus
+            volItem.MouseWheel += delegate(object s, MouseWheelEventArgs e) { Audio.Change(e.Delta / 120f * 0.04f); UpdateAudio(); ShowTip(volItem); e.Handled = true; };
+            volItem.MouseRightButtonUp += delegate(object s, MouseButtonEventArgs e) { Audio.ToggleMute(); UpdateAudio(); ShowTip(volItem); e.Handled = true; };
             DockPanel.SetDock(volItem, Dock.Right); dock.Children.Add(volItem);
+
+            // kecerahan (layar laptop)
+            briItem = T.Item(T.Glyph(G(0xE706), 14, T.TextMain), QuickSettings, "Kecerahan");
+            briItem.Visibility = Visibility.Collapsed;
+            briItem.MouseEnter += delegate { ReadBrightness(); };
+            briItem.MouseWheel += delegate(object s, MouseWheelEventArgs e)
+            {
+                e.Handled = true;
+                if (bri < 0) return;
+                briAcc += e.Delta / 120.0 * 5;
+                int step = (int)briAcc; briAcc -= step;
+                if (step == 0) return;
+                bri = Math.Max(0, Math.Min(100, bri + step));
+                Brightness.Set(bri);
+                ShowBrightness(); ShowTip(briItem);
+            };
+            DockPanel.SetDock(briItem, Dock.Right); dock.Children.Add(briItem);
 
             // jaringan
             netIcon = T.Glyph(G(0xE701), 14, T.TextMain);
@@ -136,21 +157,60 @@ namespace Senja
         void UpdateBattery()
         {
             bool ch; int b = Stats.Battery(out ch);
-            if (b < 0) { batItem.Visibility = Visibility.Collapsed; return; }
+            if (b < 0) { batItem.Visibility = briItem.Visibility = Visibility.Collapsed; return; }
             batItem.Visibility = Visibility.Visible;
+            if (!briUnsupported) briItem.Visibility = Visibility.Visible; // ada baterai = laptop, layarnya biasanya bisa diatur
             batPct.Text = b + "%";
             batFill.Width = Math.Max(1.5, 18.0 * b / 100.0);
             batFill.Background = (b <= 15 && !ch) ? T.B(0xFFFF6B6B) : T.TextMain;
             charging.Visibility = ch ? Visibility.Visible : Visibility.Collapsed;
-            batItem.ToolTip = T.Tip("Baterai " + b + "%" + (ch ? " - sedang dicas" : ""));
+            SetTip(batItem, "Baterai " + b + "%" + (ch ? " - sedang dicas" : ""));
         }
 
         void UpdateAudio()
         {
             bool muted; int v = Audio.Level(out muted);
-            if (v < 0) { volIcon.Text = G(0xE74F); volItem.ToolTip = T.Tip("Tidak ada perangkat audio"); return; }
+            if (v < 0) { volIcon.Text = G(0xE74F); SetTip(volItem, "Tidak ada perangkat audio"); return; }
             volIcon.Text = muted ? G(0xE74F) : v == 0 ? G(0xE992) : v < 34 ? G(0xE993) : v < 67 ? G(0xE994) : G(0xE995);
-            volItem.ToolTip = T.Tip(muted ? "Volume: mute (klik kanan untuk unmute)" : "Volume " + v + "%  -  scroll untuk mengatur, klik kanan untuk mute");
+            SetTip(volItem, muted ? "Volume: mute (klik kanan untuk unmute)" : "Volume " + v + "%  -  scroll untuk mengatur, klik kanan untuk mute");
+        }
+
+        /// Dibaca saat ikon disorot (bisa saja diubah lewat tombol Fn), di belakang karena WMI lambat.
+        void ReadBrightness()
+        {
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                int b = Brightness.Get();
+                Dispatcher.BeginInvoke(new Action(delegate
+                {
+                    if (b < 0) { briUnsupported = true; briItem.Visibility = Visibility.Collapsed; return; }
+                    bri = b; ShowBrightness();
+                }));
+            });
+        }
+
+        void ShowBrightness()
+        {
+            SetTip(briItem, "Kecerahan " + bri + "%  -  scroll untuk mengatur");
+        }
+
+        /// Isi tooltip diganti di tempat, sehingga angkanya ikut berubah saat tooltip sedang tampil.
+        static void SetTip(Border item, string text)
+        {
+            var tt = item.ToolTip as ToolTip;
+            if (tt != null) tt.Content = text; else item.ToolTip = T.Tip(text);
+        }
+
+        /// Saat di-scroll, tooltip langsung dibuka (tanpa jeda hover) dan angkanya ikut berubah; tidak menggeser ikon lain.
+        static void ShowTip(Border item)
+        {
+            var tt = item.ToolTip as ToolTip;
+            if (tt == null || tt.IsOpen) return;
+            tt.PlacementTarget = item; tt.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            tt.IsOpen = true;
+            MouseEventHandler close = null;
+            close = delegate { tt.IsOpen = false; item.MouseLeave -= close; };
+            item.MouseLeave += close;
         }
 
         void UpdateNet()
@@ -158,7 +218,7 @@ namespace Senja
             int n = Stats.Network();
             netIcon.Text = n == 1 ? G(0xE839) : G(0xE701);
             netIcon.Foreground = n == 0 ? T.TextDim : T.TextMain;
-            netItem.ToolTip = T.Tip(n == 2 ? "Wi-Fi tersambung" : n == 1 ? "Ethernet tersambung" : "Tidak tersambung");
+            SetTip(netItem, n == 2 ? "Wi-Fi tersambung" : n == 1 ? "Ethernet tersambung" : "Tidak tersambung");
         }
 
         void OnForeground(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time)

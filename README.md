@@ -4,73 +4,55 @@
 
 <h1 align="center">Senja Shell</h1>
 
-<p align="center">Menu bar, dock, dan papan desktop bergaya macOS untuk Windows 11.<br>Satu file program kecil, tanpa aplikasi pihak ketiga.</p>
+<p align="center">Menu bar, dock, dan papan desktop bergaya macOS untuk Windows.</p>
 
 <p align="center">
-  <a href="https://github.com/farhanfdlhq/senja-shell/releases/download/v0.5.1/SenjaShell.exe"><b>⬇ Download untuk Windows</b></a>
-  &nbsp;·&nbsp; v0.5.1 beta &nbsp;·&nbsp; 1 file, ±230 KB
+  <a href="https://github.com/farhanfdlhq/senja-shell/releases/latest/download/SenjaShell.exe"><b>⬇ Download untuk Windows</b></a>
+  &nbsp;·&nbsp; 1 file, 250 KB
 </p>
 
-![Senja Shell tema Senja kaca: menu bar di atas, papan desktop berisi monitor sistem, sticky note, kalender dan agenda, dock di bawah](docs/board-senja.jpg)
+![Senja Shell tema Senja kaca: menu bar, papan desktop berisi monitor sistem, sticky note, kalender dan agenda, dan dock](docs/board-senja.jpg)
 
-> Versi 0.5.1 (beta). Baru diuji di Windows 11 25H2, satu monitor, skala 125%. Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
+## Fitur
 
-## Isi
+- **Menu bar**: aplikasi aktif, Wi-Fi, kecerahan, volume, baterai, jam. Scroll di ikon volume atau kecerahan untuk mengatur.
+- **Dock**: ikon membesar saat disorot, titik untuk aplikasi yang terbuka, sembunyi otomatis. Klik kanan ikon untuk menutup atau End task aplikasi yang hang.
+- **Pratinjau jendela** saat ikon dock disorot.
+- **Papan desktop**: monitor sistem, sticky note, kalender dan agenda. Dua tema: Senja kaca dan Cozy.
+- **Pengaturan**: isi dock, tampilan, widget papan, jalan saat Windows mulai.
 
-- **Menu bar** di atas layar: nama aplikasi aktif, Wi-Fi, volume, baterai, jam. Memesan ruang layar seperti taskbar, jadi jendela yang dimaksimalkan tidak menutupinya.
-- **Dock** di bawah: ikon membesar saat disorot, titik untuk aplikasi yang terbuka, sembunyi otomatis saat tertutup jendela, mengecil sendiri bila aplikasinya banyak. Tiap akun Chrome/Edge punya ikon sendiri. Klik kanan ikon untuk menutup atau menutup paksa (End task) aplikasi yang hang.
-- **Pratinjau jendela** saat ikon dock disorot, seperti taskbar Windows. Klik untuk membuka, × untuk menutup.
-- **Papan desktop**: monitor sistem, sticky note (klik kanan untuk ganti warna), serta kalender dan agenda (ketik `09:00 rapat` untuk agenda berjam). Bisa diketik, tapi tetap di belakang jendela aplikasi. Muncul seketika saat `Win + D`.
-- **Dua tema papan**: Senja kaca (wallpaper + kartu kaca) dan Cozy (pegboard, kartu kertas, sticky bertulisan tangan). Tiap widget bisa dimatikan.
-- **Pengaturan**: isi dan urutan dock, ukuran ikon, efek membesar, sembunyi otomatis, tema dan widget papan, jalan saat Windows mulai, riwayat versi, dan uninstall.
+Taskbar Windows disembunyikan selama Senja Shell berjalan dan kembali saat ditutup.
 
 ![Tema Cozy](docs/board-cozy.jpg)
 
 <p align="center">
-  <img src="docs/preview.jpg" width="560" alt="Pratinjau jendela saat ikon dock disorot">
-  <img src="docs/settings.png" width="300" alt="Jendela Pengaturan Senja Shell">
+  <img src="docs/preview.jpg" width="640" alt="Pratinjau jendela saat ikon dock disorot">
 </p>
 
-Taskbar Windows disembunyikan selama Senja Shell berjalan dan muncul lagi saat program ditutup.
+![Pengaturan: tab Konfigurasi dan Log versi](docs/settings.png)
 
 ## Install
 
-1. [Download `SenjaShell.exe`](https://github.com/farhanfdlhq/senja-shell/releases/download/v0.5.1/SenjaShell.exe) dan simpan di folder tetap, misalnya `Documents\SenjaShell`.
-2. Jalankan. Karena belum bertanda tangan digital, Windows bisa menampilkan *"Windows protected your PC"*: klik **More info** → **Run anyway**.
-3. Supaya ikut jalan saat Windows mulai: buka Pengaturan, centang *Jalankan Senja Shell saat Windows mulai*.
+1. [Download `SenjaShell.exe`](https://github.com/farhanfdlhq/senja-shell/releases/latest/download/SenjaShell.exe) dan simpan di folder tetap, misalnya `Documents\SenjaShell`.
+2. Jalankan. Bila muncul *Windows protected your PC*, klik **More info** → **Run anyway**.
 
-Butuh Windows 10 (1903+) atau Windows 11. .NET Framework 4.8 yang dibutuhkan sudah bawaan Windows. Tidak ada yang dikirim ke internet.
+Untuk Windows 11 (Windows 10 versi 1903 ke atas belum diuji). Tidak ada data yang dikirim ke internet.
 
-## Menjalankan
+**Update:** *Keluar* dari Senja Shell, ganti `SenjaShell.exe` dengan versi baru, lalu jalankan.
 
-- **Pengaturan:** klik kanan logo Windows di menu bar atau tombol Start (paling kiri) di dock → *Pengaturan Senja Shell*. Bisa juga dicari di Windows Search.
-- **Atur isi dock:** lewat Pengaturan, atau klik kanan ikon di dock → *Sematkan* / *Lepas*. Saat pertama jalan, isinya diambil dari aplikasi yang disematkan di taskbar Windows.
-- **Keluar:** dari menu yang sama → *Keluar*.
-- **Darurat:** kalau taskbar Windows tidak kembali (misalnya Senja Shell dimatikan paksa), cari *Pulihkan Taskbar* di Start menu, atau jalankan `SenjaShell.exe --restore-taskbar`.
+## Pemakaian
 
-## Uninstall
+- **Pengaturan:** klik kanan logo di menu bar atau tombol Start di dock → *Pengaturan Senja Shell*.
+- **Keluar:** menu yang sama → *Keluar*.
+- **Darurat:** bila taskbar Windows tidak kembali, cari *Pulihkan Taskbar* di Start menu.
+- **Uninstall:** Pengaturan → *Tentang* → *Uninstall Senja Shell*.
 
-Pengaturan → bagian *Tentang* → **Uninstall Senja Shell**. Senja Shell ditutup, taskbar Windows kembali, lalu autostart, shortcut Start menu, dan `SenjaShell.exe` dihapus. Kamu akan ditanya apakah catatan, agenda, dan pengaturan (`%APPDATA%\SenjaShell`) ikut dihapus atau disimpan.
+Saat idle: CPU sekitar 0,02%, RAM sekitar 20 MB.
 
-## Pemakaian sumber daya
-
-Saat idle: CPU sekitar 0,01–0,05%, RAM sekitar 20 MB. Program hanya bekerja saat Windows memberi tahu ada perubahan (jendela dibuka/ditutup, fokus pindah, volume berubah), tidak memeriksa terus-menerus.
-
-## Build dari kode
-
-Tidak perlu install apa pun; compiler .NET Framework sudah bawaan Windows.
-
-```
-build.cmd
-```
-
-Hasilnya `SenjaShell.exe`. Cek cepat: `SenjaShell.exe --self-test` (exit code 0 = lulus).
-
-## Batasan saat ini
+## Batasan
 
 - Hanya monitor utama.
-- Teks antarmuka masih berbahasa Indonesia.
-- Tombol media di pratinjau (seperti putar/jeda Spotify di taskbar Windows) belum didukung.
+- Antarmuka berbahasa Indonesia.
 
 ## Lisensi
 

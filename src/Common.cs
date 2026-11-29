@@ -57,6 +57,52 @@ namespace Senja
         [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
     }
 
+    /// Kecerahan layar laptop lewat WMI (root\wmi). Dimuat hanya saat dipakai; layar eksternal tidak didukung.
+    static class Brightness
+    {
+        static readonly object gate = new object();
+        static int target = -1;
+        static bool busy;
+
+        /// -1 = tidak didukung
+        public static int Get()
+        {
+            try
+            {
+                using (var s = new System.Management.ManagementObjectSearcher(@"root\wmi", "SELECT CurrentBrightness FROM WmiMonitorBrightness WHERE Active=TRUE"))
+                    foreach (System.Management.ManagementObject o in s.Get()) using (o) return Convert.ToInt32(o["CurrentBrightness"]);
+            }
+            catch { }
+            return -1;
+        }
+
+        static void Apply(int pct)
+        {
+            try
+            {
+                using (var c = new System.Management.ManagementClass(@"root\wmi", "WmiMonitorBrightnessMethods", null))
+                    foreach (System.Management.ManagementObject o in c.GetInstances())
+                        using (o) { o.InvokeMethod("WmiSetBrightness", new object[] { 0u, (byte)pct }); return; }
+            }
+            catch { }
+        }
+
+        /// WMI butuh puluhan ms per panggilan: dikerjakan di belakang, scroll cepat dirangkum ke nilai terakhir.
+        public static void Set(int pct)
+        {
+            lock (gate) { target = Math.Max(0, Math.Min(100, pct)); if (busy) return; busy = true; }
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                while (true)
+                {
+                    int t; lock (gate) t = target;
+                    Apply(t);
+                    lock (gate) if (t == target) { busy = false; return; }
+                }
+            });
+        }
+    }
+
     static class Audio
     {
         static IMMDeviceEnumerator en;
@@ -230,17 +276,50 @@ namespace Senja
             return new ToolTip
             {
                 Content = text, Background = TipBg, Foreground = TextMain, BorderBrush = CardStroke, BorderThickness = new Thickness(1),
-                Padding = new Thickness(10, 4, 10, 5), FontFamily = UI, FontSize = 12, HasDropShadow = false
+                Padding = new Thickness(10, 4, 10, 5), FontFamily = UI, FontSize = 12, HasDropShadow = false,
+                ShowsToolTipOnKeyboardFocus = false // .NET 4.8 memunculkan tooltip saat fokus keyboard, mis. "Start" di dock setelah Win+D
             };
         }
 
         /// Tombol datar dengan hover lembut (untuk menu bar).
+        /// Dialog dari dock dan menu bar (jendela yang tidak pernah mengambil fokus) harus dipaksa tampil di depan:
+        /// tanpa itu ia muncul di belakang jendela lain, dan karena taskbar tersembunyi pengguna tidak tahu ada pertanyaan.
+        /// MessageBox WPF tidak punya MB_TOPMOST / MB_SETFOREGROUND, jadi dipanggil langsung.
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);
+        const uint MB_YESNO = 0x4, MB_ICONWARNING = 0x30, MB_ICONINFORMATION = 0x40, MB_DEFBUTTON2 = 0x100, MB_SETFOREGROUND = 0x10000, MB_TOPMOST = 0x40000;
+
+        /// Ya/Tidak, default Tidak.
+        public static bool Ask(string text)
+        {
+            return MessageBoxW(IntPtr.Zero, text, "Senja Shell", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_SETFOREGROUND | MB_TOPMOST) == 6; // IDYES
+        }
+
+        public static void Info(string text)
+        {
+            MessageBoxW(IntPtr.Zero, text, "Senja Shell", MB_ICONINFORMATION | MB_SETFOREGROUND | MB_TOPMOST);
+        }
+
+        /// Klik hanya bila tombol mouse ditekan DAN dilepas di elemen yang sama, seperti tombol Windows:
+        /// melepas mouse di atas tombol setelah menyeret dari tempat lain tidak ikut menjalankannya.
+        public static void OnClick(FrameworkElement el, Action click)
+        {
+            el.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e) { el.CaptureMouse(); e.Handled = true; };
+            el.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
+            {
+                if (!el.IsMouseCaptured) return;
+                el.ReleaseMouseCapture();
+                e.Handled = true;
+                var p = e.GetPosition(el);
+                if (p.X >= 0 && p.Y >= 0 && p.X < el.ActualWidth && p.Y < el.ActualHeight) click();
+            };
+        }
+
         public static Border Item(UIElement content, Action click, string tip)
         {
             var b = new Border { Child = content, Padding = new Thickness(8, 0, 8, 0), CornerRadius = new CornerRadius(6), Background = Brushes.Transparent, Margin = new Thickness(1, 3, 1, 3) };
             b.MouseEnter += delegate { b.Background = HoverFill; };
             b.MouseLeave += delegate { b.Background = Brushes.Transparent; };
-            if (click != null) b.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { click(); e.Handled = true; };
+            if (click != null) OnClick(b, click);
             if (tip != null) { b.ToolTip = Tip(tip); ToolTipService.SetPlacement(b, System.Windows.Controls.Primitives.PlacementMode.Bottom); }
             return b;
         }

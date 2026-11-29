@@ -2,6 +2,30 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), nomor versi mengikuti [SemVer](https://semver.org/lang/id/).
 
+## [1.0.0] - 2026-11-29
+
+Rilis stabil pertama.
+
+### Ditambahkan
+- Kecerahan layar di menu bar (laptop): arahkan mouse ke ikon matahari lalu scroll.
+- Pengaturan dibagi tiga tab: Konfigurasi, Tentang, dan Log versi.
+- Log versi tampil sebagai timeline dengan titik dan garis per versi.
+
+### Diubah
+- Pilihan on/off di Pengaturan memakai switch, bukan kotak centang. Tema dan widget papan meredup saat papan dimatikan.
+- Volume dan kecerahan: angka persen langsung tampil dan ikut berubah selama di-scroll; touchpad mengatur lebih halus.
+
+### Diperbaiki
+- Teks tebal di riwayat versi tidak lagi tampil dengan tanda bintang.
+- Membuka Pengaturan saat jendelanya sudah terbuka (misalnya diminimize) kini memunculkannya ke depan; sebelumnya tidak terjadi apa-apa.
+- Tombol hanya bereaksi bila mouse ditekan dan dilepas di tombol yang sama. Sebelumnya, menyeret dari tempat lain lalu melepas di atas tombol hapus (dock di Pengaturan, sticky note) atau tutup (pratinjau jendela) ikut menjalankannya.
+- Aplikasi di dock yang exe-nya sudah tidak ada (misalnya sudah di-uninstall) tidak lagi tampil sebagai slot kosong tak terlihat: kini berupa petak berhuruf awal, dan saat diklik ada tawaran untuk melepasnya dari dock.
+- Tombol dan tab di Pengaturan menampilkan garis fokus saat dipilih dengan tombol Tab di keyboard.
+- Pertanyaan dari dock (Paksa tutup / End task, aplikasi tidak ditemukan) kini selalu tampil di depan. Sebelumnya bisa muncul di belakang jendela lain sehingga tidak terlihat, karena taskbar disembunyikan.
+- Shortcut Start menu (Pengaturan, Pulihkan Taskbar) dan autostart diperbarui tiap Senja Shell mulai bila masih menunjuk exe di lokasi lama, misalnya setelah update ke folder lain.
+- Pratinjau aplikasi dengan banyak jendela tidak lagi menutupi dock: gambar diperkecil dan kolom ditambah sampai muat.
+- Tooltip (misalnya "Start" di dock) tidak lagi muncul sendiri setelah Win+D.
+
 ## [0.5.1] - 2026-11-29
 
 ### Diperbaiki

@@ -1,32 +1,17 @@
 using System;
-
 using System.Collections.Generic;
-
 using System.Diagnostics;
-
 using System.IO;
-
 using System.Linq;
-
 using System.Windows;
-
 using System.Windows.Controls;
-
 using System.Windows.Input;
-
 using System.Windows.Interop;
-
 using System.Windows.Media;
-
 using System.Windows.Media.Animation;
-
 using System.Windows.Media.Imaging;
-
 using System.Windows.Shapes;
-
 using System.Windows.Threading;
-
-
 
 namespace Senja
 
@@ -58,7 +43,6 @@ namespace Senja
             props[h] = p;
             return p;
         }
-
 
         public static WinInfo Info(IntPtr h, uint pid)
         {
@@ -94,6 +78,26 @@ namespace Senja
         }
 
         static readonly string ownExe = Process.GetCurrentProcess().MainModule.FileName;
+
+        static readonly Dictionary<string, BitmapSource> placeholders = new Dictionary<string, BitmapSource>();
+
+        public static BitmapSource Placeholder(string name)
+        {
+            string ch = string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1).ToUpperInvariant();
+            BitmapSource b;
+            if (placeholders.TryGetValue(ch, out b)) return b;
+            var dv = new DrawingVisual();
+            using (var dc = dv.RenderOpen())
+            {
+                dc.DrawRoundedRectangle(T.B(0xFF4A4468), null, new Rect(4, 4, 88, 88), 20, 20);
+                var ft = new FormattedText(ch, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                    new Typeface(T.UI, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), 46, Brushes.White, 1.0);
+                dc.DrawText(ft, new Point((96 - ft.Width) / 2, (96 - ft.Height) / 2));
+            }
+            var rt = new RenderTargetBitmap(96, 96, 96, 96, PixelFormats.Pbgra32);
+            rt.Render(dv); rt.Freeze();
+            return placeholders[ch] = rt;
+        }
 
         public static BitmapSource Icon(string parsingName)
         {
@@ -236,6 +240,9 @@ namespace Senja
         public List<IntPtr> Windows = new List<IntPtr>();
 
         public FrameworkElement View;
+
+        /// Ikon profil, ikon target, ikon exe; bila semuanya tidak ada (aplikasi sudah di-uninstall), petak berhuruf awal.
+        public BitmapSource Icon { get { return AppInfo.Icon(IconPath) ?? AppInfo.Icon(Target) ?? AppInfo.Icon(Exe) ?? AppInfo.Placeholder(Name); } }
         public ScaleTransform Scale;
         public TranslateTransform Bounce;
         public Ellipse Dot;
@@ -258,6 +265,11 @@ namespace Senja
 
         public void Launch()
         {
+            if (Aumid == null && System.IO.Path.IsPathRooted(Target) && !File.Exists(Target) && !Directory.Exists(Target))
+            {
+                if (Pinned && T.Ask(Name + " tidak ditemukan di\n" + Target + "\n\nMungkin aplikasinya sudah di-uninstall atau dipindah. Lepas dari dock?")) Shell.Unpin(this);
+                return;
+            }
             try
             {
                 if (Aumid != null)
@@ -272,114 +284,60 @@ namespace Senja
     }
 
     /// Dock melayang ala macOS.
-
     class DockWindow : Window
-
     {
-
         static readonly double IconSz = Config.IconSize, Magnify = Config.Magnify ? 0.55 : 0, Headroom = Config.IconSize * 0.55 + 8;
         const double Spacing = 8, Pad = 9, BottomGap = 8;
 
-
-
         IntPtr hwnd;
-
         double scale = 1;
-
         Grid root;
-
         Border bg;
-
         double basePanelW, dockScale = 1;
-
         List<double> baseCenters = new List<double>();
-
         static readonly double BgH = IconSz + 22;
         const double Slack = 80;
-
         StackPanel panel;
-
         TranslateTransform slide;
-
         List<DockItem> items = new List<DockItem>();
-
         string layoutSig = "";
-
         DispatcherTimer refreshTimer, hideTimer;
-
         bool shown = true, menuOpen;
-
         DateTime wantHideSince = DateTime.MaxValue;
 
-
-
         public DockWindow()
-
         {
-
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
-
             ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; Topmost = true; Title = "Senja Dock";
-
             UseLayoutRounding = true;
-
             RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
-
             Height = Headroom + BgH + BottomGap; Width = 600;
 
-
-
             panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(Pad, 0, Pad, 5) };
-
             bg = new Border
-
             {
-
                 Background = T.DockFill, BorderBrush = T.B(0x40FFFFFF), BorderThickness = new Thickness(1),
-
                 CornerRadius = new CornerRadius(20), Height = BgH, VerticalAlignment = VerticalAlignment.Bottom
-
             };
-
             root = new Grid { VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, BottomGap) };
-
             slide = new TranslateTransform();
-
             root.RenderTransform = slide;
-
             root.Children.Add(bg);
-
             root.Children.Add(panel);
-
             Content = root;
 
-
-
             root.MouseMove += OnMouseMove;
-
             root.MouseLeave += delegate { ResetMagnify(); };
 
-
-
             SourceInitialized += OnSourceInit;
-
             SizeChanged += delegate { Recenter(); };
-
         }
 
-
-
         void OnSourceInit(object sender, EventArgs e)
-
         {
-
             hwnd = new WindowInteropHelper(this).Handle;
-
             scale = HwndSource.FromHwnd(hwnd).CompositionTarget.TransformToDevice.M11;
-
             N.AddExStyle(hwnd, N.WS_EX_TOOLWINDOW | N.WS_EX_NOACTIVATE);
-
-
 
             Refresh();
             // berbasis event; timer 5 detik hanya jaring pengaman (mis. judul jendela yang muncul belakangan)
@@ -389,78 +347,47 @@ namespace Senja
             refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
             refreshTimer.Tick += delegate { SafeRefresh(); };
             refreshTimer.Start();
-
             // cek sembunyi otomatis: jarang saat tenang, cepat hanya saat transisi
             hideTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             hideTimer.Tick += delegate { SafeAutoHide(); };
             hideTimer.Start();
             root.MouseLeave += delegate { SafeAutoHide(); };
-
             Preview.Closed += SafeAutoHide;
             edge = new EdgeTrigger();
             edge.Entered += delegate { SafeAutoHide(); };
-
         }
-
-
 
         EdgeTrigger edge;
-
         void SafeRefresh() { try { Refresh(); } catch (Exception ex) { Shell.Log("Refresh dock: " + ex.Message); } }
         void SafeAutoHide() { try { AutoHide(); } catch { } }
-
         void Recenter()
-
         {
-
             Left = (SystemParameters.PrimaryScreenWidth - ActualWidth) / 2;
-
             Top = SystemParameters.PrimaryScreenHeight - ActualHeight;
-
         }
 
-
-
         // ---------------- data ----------------
-
         public void Refresh()
-
         {
-
             var pins = Shell.Pins;
-
             foreach (var p in pins) p.Windows.Clear();
-
             var running = new List<DockItem>();
-
             var byKey = new Dictionary<string, DockItem>();
-
-
 
             var wins = AppInfo.AppWindows();
             WinEvents.KnownTopLevel = new HashSet<IntPtr>(wins.Select(x => x.H));
             foreach (var w in wins)
             {
-
                 DockItem owner = null;
-
                 foreach (var p in pins) if (AppInfo.Matches(p, w)) { owner = p; break; }
-
                 if (owner == null)
-
                 {
-
                     string prof = w.Profile;
                     string key = (prof != null ? w.Exe + "|" + prof : (w.Aumid ?? w.Exe ?? "")).ToLowerInvariant();
-
                     if (key.Length == 0) continue;
-
                     if (!byKey.TryGetValue(key, out owner))
-
                     {
-
                         bool isExplorer = w.Exe.EndsWith("\\explorer.exe", StringComparison.OrdinalIgnoreCase);
-
                         if (prof != null)
                         {
                             // akun/profil browser lain: ikon & nama sendiri, buka langsung ke profil itu
@@ -478,56 +405,30 @@ namespace Senja
                             };
                         }
                         byKey[key] = owner; running.Add(owner);
-
                     }
-
                 }
-
                 owner.Windows.Add(w.H);
-
             }
-
-
 
             var all = new List<DockItem>(pins);
-
             all.AddRange(running);
-
             string sig = string.Join("|", all.Select(i => i.Key)) + "#" + pins.Count;
-
             if (sig != layoutSig)
-
             {
-
                 // pertahankan view lama agar animasi tidak terputus
-
                 var old = items.ToDictionary(i => i.Key, i => i);
-
                 foreach (var it in all)
-
                 {
-
                     DockItem o;
-
                     if (old.TryGetValue(it.Key, out o) && o.View != null) { it.View = o.View; it.Scale = o.Scale; it.Bounce = o.Bounce; it.Dot = o.Dot; it.View.Tag = it; }
-
                 }
-
                 items = all; layoutSig = sig;
-
                 Rebuild(pins.Count, running.Count);
-
             }
-
             else
-
             {
-
                 for (int i = 0; i < all.Count; i++) items[i].Windows = all[i].Windows;
-
             }
-
-
 
             UpdateDots();
         }
@@ -538,59 +439,32 @@ namespace Senja
             foreach (var it in items)
             {
                 if (it.Dot == null) continue;
-
                 bool run = it.Windows.Count > 0;
-
                 it.Dot.Visibility = run ? Visibility.Visible : Visibility.Hidden;
-
                 it.Dot.Fill = it.Windows.Contains(fg) ? T.Pink : T.TextDim;
-
             }
-
         }
 
-
-
         void Rebuild(int pinCount, int runCount)
-
         {
-
             panel.Children.Clear();
-
             panel.Children.Add(StartButton());
-
             panel.Children.Add(Divider());
-
             for (int i = 0; i < items.Count; i++)
-
             {
-
                 if (i == pinCount && runCount > 0) panel.Children.Add(Divider());
-
                 var it = items[i];
-
                 if (it.View == null) BuildView(it);
-
                 if (it.View.Parent != null) ((Panel)it.View.Parent).Children.Remove(it.View);
-
                 panel.Children.Add(it.View);
-
             }
-
             baseCenters.Clear();
-
             double x = 0;
-
             foreach (FrameworkElement c in panel.Children)
-
             {
-
                 double w = c.Tag is DockItem ? IconSz + Spacing : 1 + Spacing + 4;
-
                 baseCenters.Add(x + w / 2); x += w;
-
             }
-
             basePanelW = x;
             // banyak aplikasi terbuka: perkecil seluruh dock agar tetap muat di layar (seperti macOS)
             double needed = basePanelW + 2 * Pad + 2 * Slack;
@@ -608,53 +482,29 @@ namespace Senja
                     Shell.Debug("Icon " + d.Name + " @ " + (int)sp.X + "," + (int)sp.Y);
                 }
             }), DispatcherPriority.ApplicationIdle);
-
         }
-
-
 
         FrameworkElement Divider()
-
         {
-
             return new Rectangle { Width = 1, Height = IconSz * 0.72, Fill = T.B(0x38FFFFFF), Margin = new Thickness(Spacing / 2 + 2, 0, Spacing / 2 + 2, 22), VerticalAlignment = VerticalAlignment.Bottom };
-
         }
 
-
-
         FrameworkElement StartButton()
-
         {
-
             var tile = new Border
-
             {
-
                 Width = IconSz, Height = IconSz, CornerRadius = new CornerRadius(12),
-
                 Background = new LinearGradientBrush(Color.FromRgb(98, 76, 230), Color.FromRgb(214, 96, 196), 45),
-
                 Child = new UniformGrid2x2 { Width = 18, Height = 18 }
-
             };
-
             ((Grid)tile.Child).Children.Cast<Rectangle>().ToList().ForEach(r => { r.Width = 8.4; r.Height = 8.4; r.RadiusX = 1.5; r.RadiusY = 1.5; });
-
             var holder = new Grid { Margin = new Thickness(Spacing / 2, 0, Spacing / 2, 0), VerticalAlignment = VerticalAlignment.Bottom, Background = Brushes.Transparent };
-
             var st = new ScaleTransform(1, 1);
-
             tile.LayoutTransform = st;
-
             holder.Children.Add(new StackPanel { Children = { tile, new Ellipse { Width = 4, Height = 4, Margin = new Thickness(0, 4, 0, 0), Visibility = Visibility.Hidden } } });
-
             holder.Tag = new DockItem { Name = "Start", Scale = st };
-
             holder.ToolTip = T.Tip("Start"); ToolTipService.SetPlacement(holder, System.Windows.Controls.Primitives.PlacementMode.Top);
-
             ToolTipService.SetVerticalOffset(holder, -6);
-
             holder.MouseLeftButtonUp += delegate { N.PressKeys(N.VK_LWIN); };
             holder.MouseRightButtonUp += delegate(object s, MouseButtonEventArgs e)
             {
@@ -664,45 +514,25 @@ namespace Senja
                 menuOpen = true; m.Closed += delegate { menuOpen = false; };
                 m.IsOpen = true; e.Handled = true;
             };
-
             return holder;
-
         }
 
-
-
         void BuildView(DockItem it)
-
         {
-
-            var img = new Image { Width = IconSz, Height = IconSz, Source = AppInfo.Icon(it.IconPath) ?? AppInfo.Icon(it.Target) ?? AppInfo.Icon(it.Exe) };
-
+            var img = new Image { Width = IconSz, Height = IconSz, Source = it.Icon };
             it.Scale = new ScaleTransform(1, 1);
-
             it.Bounce = new TranslateTransform();
-
             img.LayoutTransform = it.Scale;
-
             img.RenderTransform = it.Bounce;
-
             it.Dot = new Ellipse { Width = 4, Height = 4, Fill = T.TextDim, Margin = new Thickness(0, 4, 0, 0), Visibility = Visibility.Hidden };
 
-
-
             var stack = new StackPanel();
-
             stack.Children.Add(img); stack.Children.Add(it.Dot);
-
             var holder = new Grid { Margin = new Thickness(Spacing / 2, 0, Spacing / 2, 0), Background = Brushes.Transparent, Tag = it, VerticalAlignment = VerticalAlignment.Bottom };
-
             holder.Children.Add(stack);
-
             holder.ToolTip = T.Tip(it.Name);
-
             ToolTipService.SetPlacement(holder, System.Windows.Controls.Primitives.PlacementMode.Top);
-
             ToolTipService.SetVerticalOffset(holder, -6);
-
             ToolTipService.SetInitialShowDelay(holder, 150);
             holder.MouseEnter += delegate
             {
@@ -712,90 +542,50 @@ namespace Senja
             };
             holder.MouseLeave += delegate { Preview.Leave(); };
 
-
-
             holder.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { Preview.Close(); OnClick((DockItem)holder.Tag); e.Handled = true; };
-
             holder.MouseUp += delegate(object s, MouseButtonEventArgs e) { if (e.ChangedButton == MouseButton.Middle) { var d = (DockItem)holder.Tag; d.Launch(); Bounce(d); } };
-
             holder.MouseRightButtonUp += delegate(object s, MouseButtonEventArgs e) { Preview.Close(); ShowMenu((DockItem)holder.Tag, holder); e.Handled = true; };
-
             it.View = holder;
-
         }
-
-
 
         // ---------------- interaksi ----------------
-
         void OnClick(DockItem it)
-
         {
-
             if (it.Windows.Count == 0) { it.Launch(); Bounce(it); return; }
-
             IntPtr fg = N.GetForegroundWindow();
-
             int idx = it.Windows.IndexOf(fg);
-
             if (idx >= 0)
-
             {
-
                 if (it.Windows.Count == 1) N.ShowWindowAsync(fg, N.SW_MINIMIZE);
-
                 else Activate(it.Windows[it.Windows.Count - 1]); // putar ke jendela berikutnya
-
             }
-
             else Activate(it.Windows[0]);
-
         }
-
-
 
         static void Activate(IntPtr h)
-
         {
-
             if (N.IsIconic(h)) N.ShowWindowAsync(h, N.SW_RESTORE);
-
             N.SetForegroundWindow(h);
-
         }
-
-
 
         void Bounce(DockItem it)
-
         {
-
             if (it.Bounce == null) return;
-
             var a = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(1100) };
-
             for (int i = 0; i < 2; i++)
-
             {
-
                 a.KeyFrames.Add(new EasingDoubleKeyFrame(-16, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(i * 500 + 220)), new QuadraticEase { EasingMode = EasingMode.EaseOut }));
-
                 a.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(i * 500 + 450)), new BounceEase { Bounces = 1, Bounciness = 4, EasingMode = EasingMode.EaseOut }));
-
             }
-
             it.Bounce.BeginAnimation(TranslateTransform.YProperty, a);
-
         }
-
-
 
         static void EndTask(DockItem it, HashSet<uint> pids)
         {
             string exe = System.IO.Path.GetFileName(it.Exe ?? "");
             string msg = "Paksa tutup " + it.Name + "?\n\nPekerjaan yang belum disimpan akan hilang.";
             if (new[] { "chrome.exe", "msedge.exe", "brave.exe", "vivaldi.exe", "opera.exe", "firefox.exe" }.Contains(exe.ToLowerInvariant())) msg +="\nSemua jendela dan akun " + exe + " ikut tertutup.";
-            if (MessageBox.Show(msg, "Senja Shell", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            if (!T.Ask(msg)) return;
             foreach (var pid in pids)
             {
                 try { Process.GetProcessById((int)pid).Kill(); }
@@ -803,43 +593,27 @@ namespace Senja
                 catch (Exception ex)
                 {
                     Shell.Log("End task " + exe + ": " + ex.Message);
-                    MessageBox.Show(it.Name + " tidak bisa ditutup paksa (" + ex.Message + ").\nAplikasi yang berjalan sebagai administrator hanya bisa ditutup dari Task Manager.", "Senja Shell", MessageBoxButton.OK, MessageBoxImage.Information);
+                    T.Info(it.Name + " tidak bisa ditutup paksa (" + ex.Message + ").\nAplikasi yang berjalan sebagai administrator hanya bisa ditutup dari Task Manager.");
                 }
             }
         }
 
         void ShowMenu(DockItem it, FrameworkElement target)
-
         {
-
             var m = T.Menu();
-
             var title = T.MI(it.Name, null); title.IsEnabled = false; title.FontWeight = FontWeights.SemiBold;
-
             m.Items.Add(title);
-
             m.Items.Add(new Separator());
-
             m.Items.Add(T.MI("Buka jendela baru", delegate { it.Launch(); Bounce(it); }));
-
             if (it.Pinned) m.Items.Add(T.MI("Lepas dari Dock", delegate { Shell.Unpin(it); }));
-
             else m.Items.Add(T.MI("Sematkan di Dock", delegate { Shell.Pin(it); }));
-
             if (it.Windows.Count > 0)
-
             {
-
                 m.Items.Add(new Separator());
-
                 m.Items.Add(T.MI(it.Windows.Count > 1 ? "Tutup semua jendela (" + it.Windows.Count + ")" : "Tutup", delegate
-
                 {
-
                     foreach (var h in it.Windows.ToList()) N.PostMessage(h, N.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
-
                 }));
-
                 var pids = AppInfo.RealPids(it.Windows);
                 if (pids.Count > 0)
                 {
@@ -847,209 +621,112 @@ namespace Senja
                     m.Items.Add(T.MI("Paksa tutup (End task)", delegate { EndTask(it, pids); }));
                 }
             }
-
             m.PlacementTarget = target;
-
             m.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
-
             menuOpen = true;
-
             m.Closed += delegate { menuOpen = false; };
-
             m.IsOpen = true;
-
         }
-
-
 
         // ---------------- efek membesar ala macOS ----------------
-
         void OnMouseMove(object sender, MouseEventArgs e)
-
         {
-
             double x = (e.GetPosition(this).X - (ActualWidth - basePanelW * dockScale) / 2) / dockScale;
-
             int k = -1;
-
             double range = IconSz * 2.2;
-
             foreach (FrameworkElement c in panel.Children)
-
             {
-
                 k++;
-
                 var it = c.Tag as DockItem;
-
                 if (it == null || it.Scale == null) continue;
-
                 if (k >= baseCenters.Count) break;
-
                 double center = baseCenters[k];
-
                 double d = Math.Abs(x - center);
-
                 double s = d >= range ? 1 : 1 + Magnify * (Math.Cos(d / range * Math.PI) + 1) / 2;
-
                 it.Scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-
                 it.Scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-
                 it.Scale.ScaleX = s; it.Scale.ScaleY = s;
-
             }
-
         }
-
-
 
         void ResetMagnify()
-
         {
-
             foreach (FrameworkElement c in panel.Children)
-
             {
-
                 var it = c.Tag as DockItem;
-
                 if (it == null || it.Scale == null) continue;
-
                 var a = new DoubleAnimation(1, TimeSpan.FromMilliseconds(180)) { EasingFunction = new QuadraticEase() };
-
                 it.Scale.BeginAnimation(ScaleTransform.ScaleXProperty, a);
-
                 it.Scale.BeginAnimation(ScaleTransform.ScaleYProperty, a);
-
             }
-
         }
 
-
-
         // ---------------- sembunyi otomatis (intellihide) ----------------
-
         void AutoHide()
-
         {
-
             if (hwnd == IntPtr.Zero) return;
-
             RECT wr; N.GetWindowRect(hwnd, out wr);
-
             int barTop = wr.Bottom - (int)Math.Round((BgH + BottomGap) * scale);
-
             Point bp = bg.TranslatePoint(new Point(0, 0), this);
-
             int barLeft = wr.Left + (int)Math.Round(bp.X * scale), barRight = barLeft + (int)Math.Round(bg.ActualWidth * scale);
-
             POINT p; N.GetCursorPos(out p);
-
             int screenH = N.GetSystemMetrics(1);
 
-
-
             bool atEdge = p.Y >= screenH - 3;
-
             bool overDock = p.Y >= barTop - (shown ? (int)(Headroom * scale) : 0) && p.X >= barLeft - 20 && p.X <= barRight + 20 && p.Y <= wr.Bottom && (shown || atEdge);
-
             bool overlap = false;
 
-
-
             if (Shell.TaskbarRevealed) overlap = true;
-
             else
-
             {
-
                 IntPtr fg = N.GetForegroundWindow();
-
                 if (fg != IntPtr.Zero && fg != hwnd && !N.IsIconic(fg))
-
                 {
-
                     string cls = N.ClassOf(fg);
-
                     if (cls != "Progman" && cls != "WorkerW" && cls != "Shell_TrayWnd")
-
                     {
-
                         uint pid; N.GetWindowThreadProcessId(fg, out pid);
-
                         if (pid != (uint)Process.GetCurrentProcess().Id)
-
                         {
-
                             RECT r; N.GetWindowRect(fg, out r);
-
                             overlap = r.Bottom > barTop && r.Top < wr.Bottom && r.Right > barLeft && r.Left < barRight;
-
                         }
-
                     }
-
                 }
-
             }
-
-
 
             bool want = !Shell.TaskbarRevealed && (atEdge || overDock || menuOpen || Preview.IsOpen || !overlap || !Config.DockAutoHide);
             // polling cepat hanya selama dock tampil di atas jendela (mis. baru dimunculkan dari tepi bawah)
             var iv = TimeSpan.FromMilliseconds(shown && overlap ? 200 : 1000);
             if (hideTimer.Interval != iv) hideTimer.Interval = iv;
-
             if (want)
-
             {
-
                 wantHideSince = DateTime.MaxValue;
-
                 if (!shown) Slide(true);
-
             }
-
             else
-
             {
-
                 if (wantHideSince == DateTime.MaxValue) wantHideSince = DateTime.Now;
-
                 if (shown && (DateTime.Now - wantHideSince).TotalMilliseconds > 450) Slide(false);
-
             }
-
         }
 
-
-
         void Slide(bool show)
-
         {
-
             shown = show;
             if (edge != null) edge.Arm(!show);
             double to = show ? 0 : BgH + BottomGap + 6;
-
             var a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(show ? 200 : 260)) { EasingFunction = new CubicEase { EasingMode = show ? EasingMode.EaseOut : EasingMode.EaseIn } };
-
             slide.BeginAnimation(TranslateTransform.YProperty, a);
-
             if (!show) ResetMagnify();
-
         }
-
     }
-
 
     /// Garis tak terlihat 2px di tepi bawah layar; aktif hanya saat dock tersembunyi.
     /// Menggantikan pemantauan posisi kursor terus-menerus.
     class EdgeTrigger : Window
     {
         public event Action Entered;
-
         public EdgeTrigger()
         {
             WindowStyle = WindowStyle.None; AllowsTransparency = true; ResizeMode = ResizeMode.NoResize;

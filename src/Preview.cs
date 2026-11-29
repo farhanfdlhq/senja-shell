@@ -67,7 +67,8 @@ namespace Senja
 
     class PreviewWindow : Window
     {
-        const double ThumbW = 224, ThumbH = 136;
+        const double BaseW = 224, BaseH = 136, CardChrome = 52; // CardChrome: judul + padding + margin satu kartu
+        double tw = BaseW, th = BaseH;
 
         IntPtr hwnd;
         double scale = 1;
@@ -82,7 +83,7 @@ namespace Senja
             ShowActivated = false; SizeToContent = SizeToContent.WidthAndHeight; Title = "Senja Preview";
             Background = T.B(0xFF17142F); // jendela tidak transparan: syarat agar DWM bisa menggambar thumbnail
             UseLayoutRounding = true;
-            cards = new WrapPanel { Margin = new Thickness(6), MaxWidth = (ThumbW + 20) * 5 };
+            cards = new WrapPanel { Margin = new Thickness(6) };
             Content = cards;
             SourceInitialized += delegate
             {
@@ -108,11 +109,30 @@ namespace Senja
             Clear();
             Item = it; anchor = anchorEl;
             if (hwnd == IntPtr.Zero) { Left = -20000; Top = -20000; Show(); }
+            FitThumbs(it.Windows.Count);
             foreach (var h in it.Windows.ToList()) cards.Children.Add(Card(h, it));
             if (!IsVisible) Show();
             UpdateLayout();
             Place();
             UpdateThumbs();
+        }
+
+        /// Banyak jendela: perkecil gambar dan tambah kolom sampai panel muat di antara menu bar dan dock.
+        void FitThumbs(int n)
+        {
+            double avail = SystemParameters.PrimaryScreenHeight - MenuBar.BarH - 24;
+            if (anchor != null && PresentationSource.FromVisual(anchor) != null) avail = anchor.PointToScreen(new Point(0, 0)).Y / scale - MenuBar.BarH - 32;
+            double sw = SystemParameters.PrimaryScreenWidth;
+            double k = 1; int cols = 5;
+            for (; k > 0.3; k -= 0.05)
+            {
+                cols = Math.Max(1, Math.Min(n, (int)((sw - 40) / (BaseW * k + 26))));
+                if (k == 1) cols = Math.Min(cols, 5);
+                int rows = (n + cols - 1) / cols;
+                if (rows * (BaseH * k + CardChrome) + 12 <= avail) break;
+            }
+            tw = BaseW * k; th = BaseH * k;
+            cards.MaxWidth = cols * (tw + 26) + 1;
         }
 
         FrameworkElement Card(IntPtr h, DockItem it)
@@ -125,14 +145,14 @@ namespace Senja
                 Child = new TextBlock { Text = ((char)0xE711).ToString(), FontFamily = T.Icons, FontSize = 10, Foreground = T.TextMain, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
             };
             DockPanel.SetDock(close, Dock.Right);
-            var icon = new Image { Width = 16, Height = 16, Margin = new Thickness(0, 0, 8, 0), Source = AppInfo.Icon(it.IconPath) ?? AppInfo.Icon(it.Target) ?? AppInfo.Icon(it.Exe) };
+            var icon = new Image { Width = 16, Height = 16, Margin = new Thickness(0, 0, 8, 0), Source = it.Icon };
             DockPanel.SetDock(icon, Dock.Left);
             var title = T.Text(N.TitleOf(h), 12, FontWeights.Normal, T.TextMain);
             title.TextTrimming = TextTrimming.CharacterEllipsis;
             head.Children.Add(close); head.Children.Add(icon); head.Children.Add(title);
 
             // tempat gambar pratinjau (ukuran mengikuti rasio jendela asli)
-            var ph = new Border { Width = ThumbW, Height = ThumbH, CornerRadius = new CornerRadius(4), Background = T.B(0x14FFFFFF) };
+            var ph = new Border { Width = tw, Height = th, CornerRadius = new CornerRadius(4), Background = T.B(0x14FFFFFF) };
             IntPtr thumb = IntPtr.Zero;
             int hr = N.DwmRegisterThumbnail(hwnd, h, out thumb);
             SIZE src = new SIZE();
@@ -142,7 +162,7 @@ namespace Senja
             {
                 if (src.cx > 0 && src.cy > 0)
                 {
-                    double r = Math.Min(ThumbW / src.cx, ThumbH / src.cy);
+                    double r = Math.Min(tw / src.cx, th / src.cy);
                     ph.Width = Math.Max(60, src.cx * r); ph.Height = Math.Max(40, src.cy * r);
                 }
                 ph.Background = Brushes.Transparent;
@@ -152,10 +172,10 @@ namespace Senja
             {
                 // DWM tidak punya gambar jendela ini: tampilkan ikon aplikasi
                 ph.Child = new Image { Width = 48, Height = 48, Source = icon.Source, Opacity = 0.9 };
-                ph.Height = 96;
+                ph.Height = Math.Min(96, th);
             }
 
-            var stack = new StackPanel { Width = ThumbW };
+            var stack = new StackPanel { Width = tw };
             stack.Children.Add(head);
             stack.Children.Add(new Grid { Children = { ph } });
             var card = new Border { Child = stack, Padding = new Thickness(10, 9, 10, 10), Margin = new Thickness(3), CornerRadius = new CornerRadius(10), Background = Brushes.Transparent, Cursor = Cursors.Hand };
@@ -165,7 +185,7 @@ namespace Senja
             card.MouseLeave += delegate { card.Background = fg ? T.B(0x16FFFFFF) : Brushes.Transparent; close.Visibility = Visibility.Hidden; };
             close.MouseEnter += delegate { close.Background = T.B(0xFFC42B1C); };
             close.MouseLeave += delegate { close.Background = Brushes.Transparent; };
-            close.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { N.PostMessage(h, N.WM_CLOSE, IntPtr.Zero, IntPtr.Zero); Preview.Close(); e.Handled = true; };
+            T.OnClick(close, delegate { N.PostMessage(h, N.WM_CLOSE, IntPtr.Zero, IntPtr.Zero); Preview.Close(); });
             card.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e)
             {
                 if (N.IsIconic(h)) N.ShowWindowAsync(h, N.SW_RESTORE);

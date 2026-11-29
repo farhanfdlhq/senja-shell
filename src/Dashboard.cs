@@ -229,7 +229,7 @@ namespace Senja
             var b = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 5, 12, 6), Cursor = Cursors.Hand, Background = Brushes.Transparent,
                 BorderBrush = S.CardBorder, BorderThickness = new Thickness(S.Cozy ? 2 : 1),
                 Child = new TextBlock { Text = text, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = S.Text } };
-            b.MouseLeftButtonUp += delegate(object o, MouseButtonEventArgs e) { click(); e.Handled = true; };
+            T.OnClick(b, click);
             System.Windows.Automation.AutomationProperties.SetName(b, text);
             return b;
         }
@@ -239,7 +239,7 @@ namespace Senja
             var b = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(size / 2), Cursor = Cursors.Hand, Background = S.Cozy ? S.CardBg : T.B(0x22FFFFFF),
                 BorderBrush = S.CardBorder, BorderThickness = new Thickness(S.Cozy ? 2 : 1),
                 Child = new TextBlock { Text = ((char)glyph).ToString(), FontFamily = T.Icons, FontSize = size * 0.38, Foreground = S.Text, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
-            b.MouseLeftButtonUp += delegate(object o, MouseButtonEventArgs e) { click(); e.Handled = true; };
+            T.OnClick(b, click);
             b.ToolTip = T.Tip(name);
             System.Windows.Automation.AutomationProperties.SetName(b, name);
             return b;
@@ -254,7 +254,7 @@ namespace Senja
             System.Windows.Automation.AutomationProperties.SetName(x, "Hapus");
             row.MouseEnter += delegate { x.Visibility = Visibility.Visible; };
             row.MouseLeave += delegate { x.Visibility = Visibility.Hidden; };
-            x.MouseLeftButtonUp += delegate(object o, MouseButtonEventArgs e) { remove(); e.Handled = true; };
+            T.OnClick(x, remove);
             return x;
         }
 
