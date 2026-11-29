@@ -9,6 +9,7 @@
 <p align="center">
   <a href="https://github.com/farhanfdlhq/senja-shell/releases/latest/download/SenjaShell.exe"><b>⬇ Download untuk Windows</b></a>
   &nbsp;·&nbsp; 1 file, 250 KB
+  &nbsp;·&nbsp; <a href="https://farhanfdlhq.github.io/senja-shell/">Situs web</a>
 </p>
 
 ![Senja Shell tema Senja kaca: menu bar, papan desktop berisi monitor sistem, sticky note, kalender dan agenda, dan dock](docs/board-senja.jpg)
