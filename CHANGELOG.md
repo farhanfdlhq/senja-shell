@@ -2,6 +2,14 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), nomor versi mengikuti [SemVer](https://semver.org/lang/id/).
 
+## [1.0.1] - 2026-11-30
+
+### Diubah
+- Exe rilis dibangun oleh GitHub Actions dari kode di repo dan disertai bukti build (attestation) dari GitHub.
+
+### Diperbaiki
+- Saat Quick Settings (Wi-Fi, volume) atau panel notifikasi terbuka, klik aplikasi di dock kini langsung menutup panel dan membuka aplikasi itu. Sebelumnya klik tidak berpengaruh sampai panel ditutup sendiri.
+
 ## [1.0.0] - 2026-11-29
 
 Rilis stabil pertama.

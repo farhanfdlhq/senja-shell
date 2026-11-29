@@ -54,9 +54,13 @@ Saat idle: CPU sekitar 0,02%, RAM sekitar 20 MB.
 - Hanya monitor utama.
 - Antarmuka berbahasa Indonesia.
 
-## Code signing policy
+## Keaslian unduhan
 
-Lihat [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+`SenjaShell.exe` belum bertanda tangan digital. Mulai v1.0.1, exe rilis dibangun oleh GitHub Actions langsung dari kode di repo ini, disertai bukti build dari GitHub. Untuk memeriksanya:
+
+```
+gh attestation verify SenjaShell.exe -R farhanfdlhq/senja-shell
+```
 
 ## Lisensi
 

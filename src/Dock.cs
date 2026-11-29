@@ -549,8 +549,29 @@ namespace Senja
         }
 
         // ---------------- interaksi ----------------
-        void OnClick(DockItem it)
+        // Panel sistem yang menutup sendiri saat kehilangan fokus: Quick Settings, Start/Search, notifikasi.
+        static readonly string[] Flyouts = { "ControlCenterWindow", "Windows.UI.Core.CoreWindow", "XamlExplorerHostIslandWindow" };
+        static bool IsFlyout(IntPtr h) { return Array.IndexOf(Flyouts, N.ClassOf(h)) >= 0; }
+
+        /// Dock tidak pernah mengambil fokus, jadi panel sistem tidak tertutup saat dock diklik, dan selama panel
+        /// itu terbuka Windows menolak memindahkan fokus ke aplikasi lain. Tutup panelnya dengan Esc (panel itu
+        /// yang sedang fokus, jadi Esc tidak sampai ke aplikasi lain), lalu lanjutkan setelah panel tertutup.
+        void OnClick(DockItem it, bool flyoutClosed = false)
         {
+            Shell.Debug("Klik " + it.Name + " fg=" + N.ClassOf(N.GetForegroundWindow()) + (flyoutClosed ? " (setelah panel ditutup)" : ""));
+            if (!flyoutClosed && IsFlyout(N.GetForegroundWindow()))
+            {
+                N.PressKeys(N.VK_ESCAPE);
+                int tries = 0;
+                var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+                wait.Tick += delegate
+                {
+                    if (IsFlyout(N.GetForegroundWindow()) && ++tries < 6) return; // animasi tutup panel
+                    wait.Stop(); N.ForceForeground(hwnd); OnClick(it, true);
+                };
+                wait.Start();
+                return;
+            }
             if (it.Windows.Count == 0) { it.Launch(); Bounce(it); return; }
             IntPtr fg = N.GetForegroundWindow();
             int idx = it.Windows.IndexOf(fg);
@@ -565,7 +586,7 @@ namespace Senja
         static void Activate(IntPtr h)
         {
             if (N.IsIconic(h)) N.ShowWindowAsync(h, N.SW_RESTORE);
-            N.SetForegroundWindow(h);
+            if (!N.SetForegroundWindow(h) || N.GetForegroundWindow() != h) N.ForceForeground(h);
         }
 
         void Bounce(DockItem it)

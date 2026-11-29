@@ -122,7 +122,7 @@ namespace Senja
         public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1), HWND_BOTTOM = new IntPtr(1);
         public const uint GW_OWNER = 4;
         public const uint WM_CLOSE = 0x10;
-        public const byte VK_LWIN = 0x5B, VK_A = 0x41, VK_N = 0x4E;
+        public const byte VK_LWIN = 0x5B, VK_A = 0x41, VK_N = 0x4E, VK_ESCAPE = 0x1B;
         public const uint EVENT_SYSTEM_FOREGROUND = 3, WINEVENT_OUTOFCONTEXT = 0;
 
         // ---- user32 ----
@@ -146,6 +146,8 @@ namespace Senja
         [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern bool AttachThreadInput(uint attach, uint to, bool on);
+        [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
         [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint cmd);
         [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
@@ -280,6 +282,17 @@ namespace Senja
             }
             catch { return null; }
             finally { if (store != null) Marshal.ReleaseComObject(store); }
+        }
+
+        /// SetForegroundWindow ditolak Windows bila proses ini bukan penerima input terakhir. Menumpang antrean
+        /// input jendela depan sebentar membuatnya diizinkan. Dilewati bila jendela depan hang, agar tidak ikut macet.
+        public static void ForceForeground(IntPtr h)
+        {
+            IntPtr fg = GetForegroundWindow();
+            uint pid, other = fg == IntPtr.Zero || IsHungAppWindow(fg) ? 0 : GetWindowThreadProcessId(fg, out pid), me = GetCurrentThreadId();
+            bool attached = other != 0 && other != me && AttachThreadInput(me, other, true);
+            SetForegroundWindow(h);
+            if (attached) AttachThreadInput(me, other, false);
         }
 
         public static void PressKeys(params byte[] keys)

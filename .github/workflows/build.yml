@@ -3,12 +3,15 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
-  contents: write # melampirkan exe bertanda tangan ke rilis
+  contents: write     # memasang exe ke halaman rilis
+  id-token: write     # bukti build (attestation)
+  attestations: write
 
 jobs:
   build:
@@ -26,16 +29,16 @@ jobs:
           $p = Start-Process .\SenjaShell.exe -ArgumentList '--self-test' -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content "$env:APPDATA\SenjaShell\log.txt" -Tail 20; exit 1 }
 
-      - name: Upload exe (belum bertanda tangan)
+      - name: Upload exe
         id: upload-unsigned
         uses: actions/upload-artifact@v4
         with:
           name: SenjaShell
           path: SenjaShell.exe
 
-      # Aktif setelah SignPath Foundation menyetujui proyek dan variabel/secret SIGNPATH_* diisi di Settings repo.
+      # Tidak aktif selama variabel SIGNPATH_* belum diisi di Settings repo.
       - name: Tanda tangan lewat SignPath
-        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        if: github.event_name == 'release' && vars.SIGNPATH_ORGANIZATION_ID != ''
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -44,12 +47,26 @@ jobs:
           signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
           github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
           wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 3600 # tiap rilis perlu disetujui manual di SignPath
+          wait-for-completion-timeout-in-seconds: 3600
           output-artifact-directory: signed
 
-      - name: Lampirkan exe bertanda tangan ke rilis
-        if: startsWith(github.ref, 'refs/tags/v') && hashFiles('signed/SenjaShell.exe') != ''
+      - name: Pilih exe rilis
+        if: github.event_name == 'release'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          $exe = if (Test-Path signed\SenjaShell.exe) { 'signed\SenjaShell.exe' } else { 'SenjaShell.exe' }
+          Copy-Item $exe release\SenjaShell.exe
+
+      - name: Bukti build (attestation)
+        if: github.event_name == 'release'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release/SenjaShell.exe
+
+      - name: Pasang exe ke rilis
+        if: github.event_name == 'release'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload $env:GITHUB_REF_NAME signed/SenjaShell.exe --clobber
+        run: gh release upload $env:GITHUB_REF_NAME release/SenjaShell.exe --clobber
