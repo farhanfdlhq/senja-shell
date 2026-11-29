@@ -234,16 +234,6 @@ namespace Senja
             };
         }
 
-        public static Border Card(UIElement child, double width)
-        {
-            return new Border
-            {
-                Width = width, Background = CardFill, BorderBrush = CardStroke, BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(18), Padding = new Thickness(18, 14, 18, 14), Child = child,
-                Margin = new Thickness(0, 0, 0, 12)
-            };
-        }
-
         /// Tombol datar dengan hover lembut (untuk menu bar).
         public static Border Item(UIElement content, Action click, string tip)
         {

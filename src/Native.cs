@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
@@ -114,14 +115,14 @@ namespace Senja
         public const int ABM_NEW = 0, ABM_REMOVE = 1, ABM_QUERYPOS = 2, ABM_SETPOS = 3;
         public const int ABN_POSCHANGED = 1, ABN_FULLSCREENAPP = 2;
         public const int ABE_TOP = 1;
-        public const int SW_HIDE = 0, SW_SHOWNOACTIVATE = 4, SW_SHOW = 5, SW_MINIMIZE = 6, SW_RESTORE = 9;
+        public const int SW_HIDE = 0, SW_SHOW = 5, SW_MINIMIZE = 6, SW_RESTORE = 9;
         public const int GWL_EXSTYLE = -20;
         public const long WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000, WS_EX_APPWINDOW = 0x40000;
         public const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10;
         public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1), HWND_BOTTOM = new IntPtr(1);
         public const uint GW_OWNER = 4;
         public const uint WM_CLOSE = 0x10;
-        public const byte VK_LWIN = 0x5B, VK_A = 0x41, VK_N = 0x4E, VK_B = 0x42;
+        public const byte VK_LWIN = 0x5B, VK_A = 0x41, VK_N = 0x4E;
         public const uint EVENT_SYSTEM_FOREGROUND = 3, WINEVENT_OUTOFCONTEXT = 0;
 
         // ---- user32 ----
@@ -132,7 +133,6 @@ namespace Senja
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd);
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
-        [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr h);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
@@ -206,7 +206,16 @@ namespace Senja
         {
             string s;
             if (pidPath.TryGetValue(pid, out s)) return s;
-            s = "";
+            s = ProcessPathFresh(pid);
+            if (pidPath.Count > 500) pidPath.Clear();
+            pidPath[pid] = s;
+            return s;
+        }
+
+        /// Tanpa cache: dipakai saat keputusan berbahaya (End task), karena Windows memakai ulang nomor PID.
+        public static string ProcessPathFresh(uint pid)
+        {
+            string s = "";
             IntPtr h = OpenProcess(0x1000, false, pid);
             if (h != IntPtr.Zero)
             {
@@ -214,9 +223,13 @@ namespace Senja
                 if (QueryFullProcessImageName(h, 0, sb, ref size)) s = sb.ToString();
                 CloseHandle(h);
             }
-            if (pidPath.Count > 500) pidPath.Clear();
-            pidPath[pid] = s;
             return s;
+        }
+
+        /// Buang PID yang sudah tidak punya jendela; PID itu bisa dipakai ulang oleh proses lain.
+        public static void KeepPids(HashSet<uint> live)
+        {
+            foreach (var pid in pidPath.Keys.Where(p => !live.Contains(p)).ToList()) pidPath.Remove(pid);
         }
 
         public static bool IsCloaked(IntPtr h)
@@ -226,23 +239,6 @@ namespace Senja
 
         static Guid IID_IPropertyStore = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99");
         static PROPERTYKEY PKEY_AUMID = new PROPERTYKEY(new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), 5);
-        public static string WindowAumid(IntPtr h)
-        {
-            IPropertyStore store = null;
-            try
-            {
-                if (SHGetPropertyStoreForWindow(h, ref IID_IPropertyStore, out store) != 0 || store == null) return null;
-                PROPVARIANT pv;
-                if (store.GetValue(ref PKEY_AUMID, out pv) != 0) return null;
-                string s = null;
-                if (pv.vt == 31 && pv.p != IntPtr.Zero) s = Marshal.PtrToStringUni(pv.p);
-                PropVariantClear(ref pv);
-                return string.IsNullOrEmpty(s) ? null : s;
-            }
-            catch { return null; }
-            finally { if (store != null) Marshal.ReleaseComObject(store); }
-        }
-
         /// [AUMID, RelaunchCommand, RelaunchDisplayName, RelaunchIcon] dari property store jendela.
         public static string[] WindowProps(IntPtr h)
         {

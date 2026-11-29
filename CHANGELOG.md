@@ -2,6 +2,27 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), nomor versi mengikuti [SemVer](https://semver.org/lang/id/).
 
+## [0.4.0] - 2026-11-29
+
+Hasil audit keamanan, bug, dan performa.
+
+### Ditambahkan
+- Batas isi: sticky note maksimal 120 karakter dan 12 catatan, agenda 80 karakter, pencarian aplikasi 40 karakter.
+- Start menu > Senja Shell: shortcut "Pengaturan Senja Shell" (bisa dicari di Windows Search) dan "Pulihkan Taskbar".
+
+### Diperbaiki
+- End task tidak lagi bisa mematikan Explorer setelah Windows memakai ulang nomor proses (PID); keputusan End task membaca proses tanpa cache.
+- Dock diperkecil otomatis bila aplikasinya terlalu banyak untuk lebar layar.
+- Nama aplikasi berisi `|` tidak lagi merusak daftar dock; baris ganda di pins.txt diabaikan.
+- Jendela Pengaturan tidak membeku saat memuat daftar aplikasi.
+- Dock tidak tersendat saat pins.txt berubah.
+
+### Keamanan
+- File data papan di atas 1 MB disisihkan, tidak dimuat.
+
+### Dihapus
+- Kode yang tidak terpakai lagi (sekitar 30 baris).
+
 ## [0.3.0] - 2026-11-29
 
 Fokus kembali ke performa: papan desktop dipangkas ke tiga widget.

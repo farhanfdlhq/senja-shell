@@ -95,7 +95,8 @@ namespace Senja
             Dock.Show();
 
             HideTaskbar();
-            WinEvents.WindowsChanged += delegate { if (!TaskbarRevealed) HideTaskbar(); };
+            Autostart.EnsureStartMenu();
+            WinEvents.WindowsChanged +=delegate { if (!TaskbarRevealed) HideTaskbar(); };
             WinEvents.ForegroundChanged += delegate { if (!TaskbarRevealed) HideTaskbar(); };
             taskbarTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             taskbarTimer.Tick += delegate { if (!TaskbarRevealed) HideTaskbar(); };
@@ -115,7 +116,7 @@ namespace Senja
             try
             {
                 pinsWatcher = new FileSystemWatcher(Dir, "pins.txt") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size };
-                pinsWatcher.Changed += delegate { Application.Current.Dispatcher.BeginInvoke(new Action(ReloadPins)); };
+                pinsWatcher.Changed += delegate { Application.Current.Dispatcher.BeginInvoke(new Action(ScheduleReloadPins)); };
                 settingsWatcher = new FileSystemWatcher(Dir, "settings.txt") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size };
                 settingsWatcher.Changed += delegate { Application.Current.Dispatcher.BeginInvoke(new Action(Restart)); };
                 settingsWatcher.EnableRaisingEvents = true;
@@ -202,18 +203,42 @@ namespace Senja
             {
                 var line = raw.Trim();
                 if (line.Length == 0 || line.StartsWith("#")) continue;
-                var parts = line.Split('|');
-                if (parts.Length < 2 || parts[0].Trim().Length == 0) continue;
-                list.Add(DockItem.FromTarget(parts[0].Trim(), parts[1].Trim(), parts.Length > 2 ? parts[2].Trim() : null, true));
+                var pin = ParsePinLine(line);
+                if (pin != null && !list.Any(p => p.Key == pin.Key)) list.Add(pin); // baris ganda merusak penyusunan dock
             }
             Pins = list;
+        }
+
+        /// Satu baris pins.txt: "Nama | Target | Argumen". '|' di nama diganti '/' agar baris tidak terbelah.
+        public static string PinLine(string name, string target, string args)
+        {
+            return name.Replace('|', '/') + " | " + target + (args != null ? " | " + args : "");
+        }
+
+        public static DockItem ParsePinLine(string line)
+        {
+            var parts = line.Split(new[] { '|' }, 3); // argumen boleh berisi '|'
+            if (parts.Length < 2 || parts[0].Trim().Length == 0 || parts[1].Trim().Length == 0) return null;
+            return DockItem.FromTarget(parts[0].Trim(), parts[1].Trim(), parts.Length > 2 ? parts[2].Trim() : null, true);
+        }
+
+        static DispatcherTimer pinsTimer;
+
+        /// pins.txt berubah: tunggu penulisan selesai (timer, tidak memblokir tampilan), lalu muat ulang.
+        static void ScheduleReloadPins()
+        {
+            if (pinsTimer == null)
+            {
+                pinsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+                pinsTimer.Tick += delegate { pinsTimer.Stop(); ReloadPins(); };
+            }
+            pinsTimer.Stop(); pinsTimer.Start();
         }
 
         static void ReloadPins()
         {
             try
             {
-                Thread.Sleep(150);
                 LoadPins();
                 if (Dock != null) Dock.Refresh();
             }
@@ -222,7 +247,7 @@ namespace Senja
 
         public static void SavePins()
         {
-            File.WriteAllText(PinsFile, PinsHeader +string.Join("\r\n", Pins.Select(p => p.Name + " | " + p.Target + (p.Args != null ? " | " + p.Args : ""))) + "\r\n");
+            File.WriteAllText(PinsFile, PinsHeader +string.Join("\r\n", Pins.Select(p => PinLine(p.Name, p.Target, p.Args))) + "\r\n");
         }
 
         public static void Pin(DockItem it)

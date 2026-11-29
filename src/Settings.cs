@@ -60,16 +60,39 @@ namespace Senja
         static string Lnk { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Senja Shell.lnk"); } }
         public static bool Enabled { get { return File.Exists(Lnk); } }
 
+        static string Exe { get { return Process.GetCurrentProcess().MainModule.FileName; } }
+
         public static void Set(bool on)
         {
             if (!on) { if (File.Exists(Lnk)) File.Delete(Lnk); return; }
+            Shortcut(Lnk, Exe, null);
+        }
+
+        static void Shortcut(string lnk, string target, string args)
+        {
             var t = Type.GetTypeFromProgID("WScript.Shell");
             object wsh = Activator.CreateInstance(t);
-            object sc = t.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, wsh, new object[] { Lnk });
-            string exe = Process.GetCurrentProcess().MainModule.FileName;
-            sc.GetType().InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { exe });
-            sc.GetType().InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { Path.GetDirectoryName(exe) });
+            object sc = t.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, wsh, new object[] { lnk });
+            sc.GetType().InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { target });
+            if (args != null) sc.GetType().InvokeMember("Arguments", BindingFlags.SetProperty, null, sc, new object[] { args });
+            sc.GetType().InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { Path.GetDirectoryName(Exe) });
             sc.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, null);
+        }
+
+        /// Start menu > Senja Shell: Pengaturan (bisa dicari di Windows Search) dan Pulihkan Taskbar
+        /// (jalan keluar bila Senja Shell dimatikan paksa sehingga taskbar tidak kembali).
+        public static void EnsureStartMenu()
+        {
+            try
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Senja Shell");
+                Directory.CreateDirectory(dir);
+                string settings = Path.Combine(dir, "Pengaturan Senja Shell.lnk");
+                if (!File.Exists(settings)) Shortcut(settings, Exe, "--settings");
+                string fix = Path.Combine(Path.GetDirectoryName(Exe), "Pulihkan-Taskbar.cmd"), fixLnk = Path.Combine(dir, "Pulihkan Taskbar.lnk");
+                if (File.Exists(fix) && !File.Exists(fixLnk)) Shortcut(fixLnk, fix, null);
+            }
+            catch (Exception ex) { Shell.Log("Shortcut Start menu: " + ex.Message); }
         }
     }
 
@@ -171,6 +194,7 @@ namespace Senja
 
             search = new TextBox();
             search.ContextMenu = T.EditMenu(search);
+            search.MaxLength = 40;
             System.Windows.Automation.AutomationProperties.SetName(search, "Cari aplikasi");
             search.TextChanged += delegate { FillPicker(); };
             pickerList = new StackPanel();
@@ -357,18 +381,31 @@ namespace Senja
             }
             picker.Visibility = Visibility.Visible;
             label.Text = "Tutup daftar";
-            if (apps == null)
+            if (apps == null && !loadingApps)
             {
-                try { apps = InstalledApps.List(); }
-                catch (Exception ex) { apps = new List<KeyValuePair<string, string>>(); Shell.Log("Daftar aplikasi: " + ex.Message); }
+                // membaca semua aplikasi terpasang butuh 1-2 detik: di thread lain agar jendela tetap responsif
+                loadingApps = true;
+                var th = new System.Threading.Thread(delegate()
+                {
+                    List<KeyValuePair<string, string>> list;
+                    try { list = InstalledApps.List(); }
+                    catch (Exception ex) { list = new List<KeyValuePair<string, string>>(); Shell.Log("Daftar aplikasi: " + ex.Message); }
+                    Dispatcher.BeginInvoke(new Action(delegate { apps = list; loadingApps = false; FillPicker(); }));
+                });
+                th.SetApartmentState(System.Threading.ApartmentState.STA); // Shell.Application (COM) butuh STA
+                th.IsBackground = true;
+                th.Start();
             }
             FillPicker();
             search.Focus();
         }
 
+        bool loadingApps;
+
         void FillPicker()
         {
             pickerList.Children.Clear();
+            if (apps == null) { pickerList.Children.Add(Hint("Memuat daftar aplikasi...")); return; }
             string q = search.Text.Trim();
             foreach (var a in apps.Where(x => q.Length == 0 || x.Key.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0).Take(60))
             {
@@ -654,6 +691,13 @@ namespace Senja
                 Check(ag.Time == "09:05" && ag.Text == "rapat tim" && ag.Date == "2026-11-30", "agenda dengan jam");
                 Check(Dashboard.ParseAgenda(new DateTime(2026, 11, 30), "seminar AI").Time == null, "agenda seharian");
                 Check(Dashboard.MondayOffset(new DateTime(2026, 11, 1)) == 6 && Dashboard.MondayOffset(new DateTime(2026, 12, 1)) == 1, "kalender mulai Senin");
+                var pin = Shell.ParsePinLine(Shell.PinLine("Kerja | Kantor", @"C:\x\chrome.exe", "--profile-directory=\"P 1\" --x=a|b"));
+                Check(pin != null && pin.Name == "Kerja / Kantor" && pin.Target == @"C:\x\chrome.exe" && pin.Args == "--profile-directory=\"P 1\" --x=a|b" && pin.Profile == "P 1", "pins.txt simpan-baca dengan '|'");
+                Check(Shell.ParsePinLine("tanpa target") == null && Shell.ParsePinLine("Nama | ") == null, "baris pins.txt rusak diabaikan");
+                uint me = (uint)Process.GetCurrentProcess().Id;
+                N.ProcessPath(me);
+                N.KeepPids(new HashSet<uint>());
+                Check(N.ProcessPathFresh(me).EndsWith(".exe", StringComparison.OrdinalIgnoreCase), "path proses tanpa cache terbaca");
                 Check(!AppInfo.IsKillable(@"C:\Windows\explorer.exe", 1234) && !AppInfo.IsKillable(@"C:\Windows\System32\ApplicationFrameHost.exe", 1234)
                       && !AppInfo.IsKillable(@"C:\x\SenjaShell.exe", (uint)Process.GetCurrentProcess().Id) && !AppInfo.IsKillable(@"C:\x\a.exe", 4)
                       && AppInfo.IsKillable(@"C:\Program Files\Google\Chrome\Application\chrome.exe", 1234), "End task tidak bisa menyentuh shell/sistem");

@@ -33,6 +33,7 @@ namespace Senja
         [DataMember] public Dictionary<string, int> FocusMinutes;
 
         static string FilePath { get { return System.IO.Path.Combine(Shell.Dir, "board.json"); } }
+        const long MaxFileBytes = 1024 * 1024; // catatan singkat tidak pernah sebesar ini; lebih besar = rusak atau disengaja
         static readonly DataContractJsonSerializer json = new DataContractJsonSerializer(typeof(BoardData));
 
         /// Serializer JSON tidak menjalankan initializer: isi koleksi yang belum ada.
@@ -59,15 +60,18 @@ namespace Senja
         public static BoardData Load()
         {
             if (!File.Exists(FilePath)) return new BoardData().Fix();
+            if (new FileInfo(FilePath).Length > MaxFileBytes) return SetAside("terlalu besar");
             try { return Deserialize(File.ReadAllText(FilePath)); }
-            catch (Exception ex)
-            {
-                // file rusak disimpan, bukan ditimpa, supaya isinya masih bisa diselamatkan
-                string bad = FilePath + ".rusak-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
-                try { File.Move(FilePath, bad); } catch { }
-                Shell.Log("board.json rusak, dipindah ke " + bad + ": " + ex.Message);
-                return new BoardData().Fix();
-            }
+            catch (Exception ex) { return SetAside(ex.Message); }
+        }
+
+        /// File bermasalah disisihkan (bukan ditimpa) supaya isinya masih bisa diselamatkan.
+        static BoardData SetAside(string why)
+        {
+            string bad = FilePath + ".rusak-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            try { File.Move(FilePath, bad); } catch { }
+            Shell.Log("board.json disisihkan ke " + bad + ": " + why);
+            return new BoardData().Fix();
         }
 
         public void Save()
@@ -163,6 +167,9 @@ namespace Senja
             public TextBlock Label, Value; public Border Fill; public double Width;
             public void Set(int pct) { pct = Math.Max(0, Math.Min(100, pct)); Value.Text = pct + "%"; Fill.Width = Math.Max(6, Width * pct / 100.0); }
         }
+
+        public const int MaxStickyChars = 120, MaxStickies = 12;
+        Border stickyAdd;
 
         static bool On(string w) { return Config.Widgets.Contains(w); }
         static string DayKey(DateTime d) { return d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); }
@@ -296,7 +303,12 @@ namespace Senja
         {
             stickyWrap = new StackPanel();
             var head = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            var add = Chip("+ sticky", delegate { data.Stickies.Add(new StickyItem { Text = "", Color = data.Stickies.Count % S.Sticky.Length }); RenderStickies(true); Changed(); });
+            var add = Chip("+ sticky", delegate
+            {
+                if (data.Stickies.Count >= MaxStickies) return;
+                data.Stickies.Add(new StickyItem { Text = "", Color = data.Stickies.Count % S.Sticky.Length }); RenderStickies(true); Changed();
+            });
+            stickyAdd = add;
             DockPanel.SetDock(add, Dock.Right); head.Children.Add(add);
             head.Children.Add(Heading("catatan"));
             RenderStickies(false);
@@ -311,7 +323,7 @@ namespace Senja
             for (int i = 0; i < data.Stickies.Count; i++)
             {
                 var it = data.Stickies[i];
-                var tb = new TextBox { Text = it.Text, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+                var tb = new TextBox { Text = it.Text, MaxLength = MaxStickyChars, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
                     Foreground = T.B(0xFF3B2414), FontSize = S.Cozy ? 14 : 13, FontFamily = S.NoteFont, Style = null, Template = PlainTextBoxTemplate(), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
                 System.Windows.Automation.AutomationProperties.SetName(tb, "Catatan " + (i + 1));
                 tb.TextChanged += delegate { it.Text = tb.Text; Changed(); };
@@ -327,6 +339,7 @@ namespace Senja
                 last = tb;
             }
             if (data.Stickies.Count == 0) stickyWrap.Children.Add(Small("Klik + sticky untuk menempel catatan."));
+            if (stickyAdd != null) { bool full = data.Stickies.Count >= MaxStickies; stickyAdd.Opacity = full ? 0.4 : 1; stickyAdd.ToolTip = full ? T.Tip("Maksimal " + MaxStickies + " catatan") : null; }
             stickyWrap.Children.Add(wrap);
             if (focusLast && last != null) Dispatcher.BeginInvoke(new Action(delegate { last.Focus(); }), DispatcherPriority.Input);
         }
@@ -377,6 +390,7 @@ namespace Senja
             agendaList = new StackPanel { Margin = new Thickness(0, 6, 0, 8) };
             agendaInput = new TextBox();
             agendaInput.ContextMenu = T.EditMenu(agendaInput);
+            agendaInput.MaxLength = 80;
             var input = Input(agendaInput, "", out agendaHint);
             agendaInput.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Enter) { AddAgenda(); e.Handled = true; } };
             var agendaHead = Heading("agenda", 16); agendaHead.Margin = new Thickness(0, 14, 0, 0);

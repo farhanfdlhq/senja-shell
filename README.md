@@ -8,7 +8,7 @@
 
 ![Desktop dengan Senja Shell: menu bar di atas, dashboard di kiri, dock di bawah](docs/desktop.jpg)
 
-> Versi 0.3.0 (beta). Baru diuji di Windows 11 25H2, satu monitor, skala 125%. Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
+> Versi 0.4.0 (beta). Baru diuji di Windows 11 25H2, satu monitor, skala 125%. Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
 
 ## Isi
 
@@ -43,10 +43,10 @@ Hasilnya `SenjaShell.exe`. Cek cepat: `SenjaShell.exe --self-test` (exit code 0 
 
 Jalankan `SenjaShell.exe`.
 
-- **Pengaturan:** klik kanan logo Windows di menu bar atau tombol Start (paling kiri) di dock → *Pengaturan Senja Shell*.
+- **Pengaturan:** klik kanan logo Windows di menu bar atau tombol Start (paling kiri) di dock → *Pengaturan Senja Shell*. Bisa juga dicari di Windows Search.
 - **Atur isi dock:** lewat Pengaturan, atau klik kanan ikon di dock → *Sematkan* / *Lepas*. Saat pertama jalan, isinya diambil dari aplikasi yang disematkan di taskbar Windows.
 - **Keluar:** dari menu yang sama → *Keluar*.
-- **Darurat:** kalau taskbar Windows tidak kembali, jalankan `Pulihkan-Taskbar.cmd`.
+- **Darurat:** kalau taskbar Windows tidak kembali (misalnya Senja Shell dimatikan paksa), cari *Pulihkan Taskbar* di Start menu, atau jalankan `Pulihkan-Taskbar.cmd`.
 
 ## Batasan saat ini
 

@@ -59,7 +59,6 @@ namespace Senja
             return p;
         }
 
-        public static string AumidOf(IntPtr h) { return PropsOf(h)[0]; }
 
         public static WinInfo Info(IntPtr h, uint pid)
         {
@@ -142,13 +141,13 @@ namespace Senja
             foreach (var h in windows)
             {
                 uint pid; N.GetWindowThreadProcessId(h, out pid);
-                if (N.ProcessPath(pid).EndsWith("\\ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase))
+                if (N.ProcessPathFresh(pid).EndsWith("\\ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase))
                 {
                     IntPtr core = N.FindWindowEx(h, IntPtr.Zero, "Windows.UI.Core.CoreWindow", null);
                     if (core == IntPtr.Zero) continue; // aplikasi Store yang sedang ditangguhkan: tidak ada proses untuk ditutup
                     N.GetWindowThreadProcessId(core, out pid);
                 }
-                if (IsKillable(N.ProcessPath(pid), pid)) set.Add(pid);
+                if (IsKillable(N.ProcessPathFresh(pid), pid)) set.Add(pid);
             }
             return set;
         }
@@ -216,6 +215,10 @@ namespace Senja
                 list.Add(Info(h, pid));
                 return true;
             }, IntPtr.Zero);
+            // nomor PID dan handle jendela dipakai ulang Windows: buang cache milik yang sudah tidak ada
+            N.KeepPids(new HashSet<uint>(list.Select(w => w.Pid)));
+            var liveH = new HashSet<IntPtr>(list.Select(w => w.H));
+            foreach (var h in props.Keys.Where(k => !liveH.Contains(k)).ToList()) props.Remove(h);
             return list;
         }
     }
@@ -287,7 +290,7 @@ namespace Senja
 
         Border bg;
 
-        double basePanelW;
+        double basePanelW, dockScale = 1;
 
         List<double> baseCenters = new List<double>();
 
@@ -589,7 +592,11 @@ namespace Senja
             }
 
             basePanelW = x;
-            Width = basePanelW + 2 * Pad + 2 * Slack;
+            // banyak aplikasi terbuka: perkecil seluruh dock agar tetap muat di layar (seperti macOS)
+            double needed = basePanelW + 2 * Pad + 2 * Slack;
+            dockScale = Math.Min(1, (SystemParameters.PrimaryScreenWidth - 8) / needed);
+            root.LayoutTransform = dockScale < 1 ? new ScaleTransform(dockScale, dockScale) : null;
+            Width = needed * dockScale;
             Recenter();
             Dispatcher.BeginInvoke(new Action(delegate
             {
@@ -861,7 +868,7 @@ namespace Senja
 
         {
 
-            double x = e.GetPosition(this).X - (ActualWidth - basePanelW) / 2 - 0;
+            double x = (e.GetPosition(this).X - (ActualWidth - basePanelW * dockScale) / 2) / dockScale;
 
             int k = -1;
 
