@@ -14,7 +14,7 @@
 
 <p align="center"><b>English</b> · <a href="README.id.md">Bahasa Indonesia</a></p>
 
-![Senja Shell, Senja glass theme: menu bar, desktop board with system monitor, sticky notes, calendar and agenda, and the dock](docs/board-senja.jpg)
+![Senja Shell, Senja glass theme: menu bar, desktop board with system monitor, sticky notes, calendar and agenda, and the dock](docs/board-senja-en.jpg)
 
 ## Features
 
@@ -27,13 +27,13 @@
 
 The Windows taskbar is hidden while Senja Shell runs and comes back when it quits. Senja Shell also adds a *Senja Shell* folder to the Start menu.
 
-![Cozy theme](docs/board-cozy.jpg)
+![Cozy theme](docs/board-cozy-en.jpg)
 
 <p align="center">
-  <img src="docs/preview.jpg" width="640" alt="Window preview when hovering a dock icon">
+  <img src="docs/preview-en.jpg" width="640" alt="Window preview when hovering a dock icon">
 </p>
 
-![Settings: configuration and changelog tabs](docs/settings.png)
+![Settings: Settings and Changelog tabs](docs/settings-en.png)
 
 ## Install
 
