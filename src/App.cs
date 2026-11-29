@@ -15,16 +15,7 @@ namespace Senja
         static void Main(string[] args)
         {
             if (args.Length == 1 && args[0] == "--self-test") { Environment.Exit(SelfTest.Run()); }
-            if (args.Length == 1 && args[0] == "--restore-taskbar")
-            {
-                // jalan keluar darurat: matikan Senja Shell lain, lalu nyalakan ulang Explorer agar taskbar dan ruang layar pulih
-                int me = Process.GetCurrentProcess().Id;
-                foreach (var p in Process.GetProcessesByName("SenjaShell").Where(p => p.Id != me)) try { p.Kill(); p.WaitForExit(3000); } catch { }
-                foreach (var p in Process.GetProcessesByName("explorer")) try { p.Kill(); p.WaitForExit(3000); } catch { }
-                Thread.Sleep(1500); // Windows biasanya menyalakan ulang Explorer sendiri
-                if (Process.GetProcessesByName("explorer").Length == 0) Process.Start("explorer.exe");
-                return;
-            }
+            if (args.Length == 1 && args[0] == "--restore-taskbar") { Shell.StopAndRestoreTaskbar(); return; }
             if (args.Length == 1 && args[0] == "--settings")
             {
                 bool first;
@@ -298,6 +289,17 @@ namespace Senja
             m.Items.Add(T.MI("Muat ulang Senja Shell", Restart));
             m.Items.Add(T.MI("Keluar (kembalikan taskbar Windows)", Exit));
             return m;
+        }
+
+        /// Matikan Senja Shell lain lalu nyalakan ulang Explorer agar taskbar dan ruang layar pulih.
+        /// Dipakai Pulihkan Taskbar (--restore-taskbar) dan Uninstall.
+        public static void StopAndRestoreTaskbar()
+        {
+            int me = Process.GetCurrentProcess().Id;
+            foreach (var p in Process.GetProcessesByName("SenjaShell").Where(p => p.Id != me)) try { p.Kill(); p.WaitForExit(3000); } catch { }
+            foreach (var p in Process.GetProcessesByName("explorer")) try { p.Kill(); p.WaitForExit(3000); } catch { }
+            Thread.Sleep(1500); // Windows biasanya menyalakan ulang Explorer sendiri
+            if (Process.GetProcessesByName("explorer").Length == 0) Process.Start("explorer.exe");
         }
 
         static bool restarting;

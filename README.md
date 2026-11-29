@@ -7,13 +7,13 @@
 <p align="center">Menu bar, dock, dan papan desktop bergaya macOS untuk Windows 11.<br>Satu file program kecil, tanpa aplikasi pihak ketiga.</p>
 
 <p align="center">
-  <a href="https://github.com/farhanfdlhq/senja-shell/releases/download/v0.4.0/SenjaShell.exe"><b>⬇ Download untuk Windows</b></a>
-  &nbsp;·&nbsp; v0.4.0 beta &nbsp;·&nbsp; 1 file, ±230 KB
+  <a href="https://github.com/farhanfdlhq/senja-shell/releases/download/v0.5.0/SenjaShell.exe"><b>⬇ Download untuk Windows</b></a>
+  &nbsp;·&nbsp; v0.5.0 beta &nbsp;·&nbsp; 1 file, ±230 KB
 </p>
 
 ![Senja Shell tema Senja kaca: menu bar di atas, papan desktop berisi monitor sistem, sticky note, kalender dan agenda, dock di bawah](docs/board-senja.jpg)
 
-> Versi 0.4.0 (beta). Baru diuji di Windows 11 25H2, satu monitor, skala 125%. Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
+> Versi 0.5.0 (beta). Baru diuji di Windows 11 25H2, satu monitor, skala 125%. Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
 
 ## Isi
 
@@ -22,7 +22,7 @@
 - **Pratinjau jendela** saat ikon dock disorot, seperti taskbar Windows. Klik untuk membuka, × untuk menutup.
 - **Papan desktop**: monitor sistem, sticky note (klik kanan untuk ganti warna), serta kalender dan agenda (ketik `09:00 rapat` untuk agenda berjam). Bisa diketik, tapi tetap di belakang jendela aplikasi. Muncul seketika saat `Win + D`.
 - **Dua tema papan**: Senja kaca (wallpaper + kartu kaca) dan Cozy (pegboard, kartu kertas, sticky bertulisan tangan). Tiap widget bisa dimatikan.
-- **Pengaturan**: isi dan urutan dock, ukuran ikon, efek membesar, sembunyi otomatis, tema dan widget papan, jalan saat Windows mulai, riwayat versi.
+- **Pengaturan**: isi dan urutan dock, ukuran ikon, efek membesar, sembunyi otomatis, tema dan widget papan, jalan saat Windows mulai, riwayat versi, dan uninstall.
 
 ![Tema Cozy](docs/board-cozy.jpg)
 
@@ -35,7 +35,7 @@ Taskbar Windows disembunyikan selama Senja Shell berjalan dan muncul lagi saat p
 
 ## Install
 
-1. [Download `SenjaShell.exe`](https://github.com/farhanfdlhq/senja-shell/releases/download/v0.4.0/SenjaShell.exe) dan simpan di folder tetap, misalnya `Documents\SenjaShell`.
+1. [Download `SenjaShell.exe`](https://github.com/farhanfdlhq/senja-shell/releases/download/v0.5.0/SenjaShell.exe) dan simpan di folder tetap, misalnya `Documents\SenjaShell`.
 2. Jalankan. Karena belum bertanda tangan digital, Windows bisa menampilkan *"Windows protected your PC"*: klik **More info** → **Run anyway**.
 3. Supaya ikut jalan saat Windows mulai: buka Pengaturan, centang *Jalankan Senja Shell saat Windows mulai*.
 
@@ -50,8 +50,7 @@ Butuh Windows 10 (1903+) atau Windows 11. .NET Framework 4.8 yang dibutuhkan sud
 
 ## Uninstall
 
-1. Pengaturan → matikan *Jalankan Senja Shell saat Windows mulai*, lalu *Keluar*.
-2. Hapus `SenjaShell.exe`, folder `%APPDATA%\SenjaShell` (pengaturan, dock, catatan), dan folder Start menu *Senja Shell*.
+Pengaturan → bagian *Tentang* → **Uninstall Senja Shell**. Senja Shell ditutup, taskbar Windows kembali, lalu autostart, shortcut Start menu, dan `SenjaShell.exe` dihapus. Kamu akan ditanya apakah catatan, agenda, dan pengaturan (`%APPDATA%\SenjaShell`) ikut dihapus atau disimpan.
 
 ## Pemakaian sumber daya
 

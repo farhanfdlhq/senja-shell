@@ -81,11 +81,13 @@ namespace Senja
 
         /// Start menu > Senja Shell: Pengaturan (bisa dicari di Windows Search) dan Pulihkan Taskbar
         /// (jalan keluar bila Senja Shell dimatikan paksa sehingga taskbar tidak kembali).
+        public static string StartMenuDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Senja Shell"); } }
+
         public static void EnsureStartMenu()
         {
             try
             {
-                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Senja Shell");
+                string dir = StartMenuDir;
                 Directory.CreateDirectory(dir);
                 string settings = Path.Combine(dir, "Pengaturan Senja Shell.lnk");
                 if (!File.Exists(settings)) Shortcut(settings, Exe, "--settings");
@@ -104,6 +106,8 @@ namespace Senja
         /// ID AppsFolder -> target pin: path exe nyata bila bisa (agar jendelanya dikenali), selain itu shell:AppsFolder\ID.
         public static string ToTarget(string id)
         {
+            // aplikasi tanpa installer (mis. Laragon) tercatat dengan path lengkap ke exe-nya
+            if (id.Length > 3 && id[1] == ':' && id[2] == '\\' && File.Exists(id)) return id;
             if (id.StartsWith("{") && id.IndexOf("}\\") > 0)
             {
                 int end = id.IndexOf("}\\");
@@ -251,6 +255,10 @@ namespace Senja
             logBtn.HorizontalAlignment = HorizontalAlignment.Left;
             body.Children.Add(logBtn);
             body.Children.Add(log);
+            var uninstall = Button("Uninstall Senja Shell", false, Uninstall);
+            ((TextBlock)uninstall.Child).Foreground = T.B(0xFFFF8A80);
+            uninstall.HorizontalAlignment = HorizontalAlignment.Left; uninstall.Margin = new Thickness(0, 10, 0, 0);
+            body.Children.Add(uninstall);
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(24, 8, 24, 20) };
             buttons.Children.Add(Button("Batal", false, Close));
@@ -423,6 +431,31 @@ namespace Senja
                 row.Children.Add(new TextBlock { Text = app.Key, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
                 pickerList.Children.Add(row);
             }
+        }
+
+        /// Hapus autostart, Start menu, (opsional) data, kembalikan taskbar, lalu hapus exe ini sendiri.
+        void Uninstall()
+        {
+            if (MessageBox.Show(this, "Uninstall Senja Shell?\n\nSenja Shell akan ditutup, taskbar Windows dikembalikan, dan autostart, shortcut Start menu, serta SenjaShell.exe dihapus.",
+                    "Uninstall Senja Shell", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            bool wipe = MessageBox.Show(this, "Hapus juga catatan, agenda, daftar dock, dan pengaturan?\n\nPilih No untuk menyimpannya, supaya bisa dipakai lagi kalau install ulang.",
+                    "Uninstall Senja Shell", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+            try
+            {
+                Autostart.Set(false);
+                if (Directory.Exists(Autostart.StartMenuDir)) Directory.Delete(Autostart.StartMenuDir, true);
+                Shell.StopAndRestoreTaskbar(); // tutup shell dulu agar file data tidak sedang dipakai
+                if (wipe && Directory.Exists(Shell.Dir)) Directory.Delete(Shell.Dir, true);
+                MessageBox.Show(this, "Senja Shell sudah di-uninstall." + (wipe ? "" : "\nData kamu tetap tersimpan di " + Shell.Dir), "Uninstall Senja Shell", MessageBoxButton.OK, MessageBoxImage.Information);
+                // exe yang sedang berjalan tidak bisa menghapus dirinya: serahkan ke cmd, yang menunggu proses ini keluar
+                Process.Start(new ProcessStartInfo("cmd.exe", "/c ping 127.0.0.1 -n 3 > nul & del /f /q \"" + Process.GetCurrentProcess().MainModule.FileName + "\"") { CreateNoWindow = true, UseShellExecute = false });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Uninstall belum selesai: " + ex.Message, "Uninstall Senja Shell", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            Application.Current.Shutdown();
         }
 
         void Save()
@@ -670,6 +703,8 @@ namespace Senja
                 Check(InstalledApps.ToTarget(@"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\cmd.exe").EndsWith(@"\cmd.exe", StringComparison.OrdinalIgnoreCase)
                       && !InstalledApps.ToTarget(@"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\cmd.exe").StartsWith("shell:"), "path known folder -> exe");
                 Check(InstalledApps.ToTarget("Microsoft.WindowsTerminal_8wekyb3d8bbwe!App") == @"shell:AppsFolder\Microsoft.WindowsTerminal_8wekyb3d8bbwe!App", "AppID Store");
+                string cmdExe = Environment.GetFolderPath(Environment.SpecialFolder.System) + @"\cmd.exe";
+                Check(InstalledApps.ToTarget(cmdExe) == cmdExe, "aplikasi dengan path lengkap (seperti Laragon) ikut terdaftar");
                 Check(InstalledApps.List().Count > 5, "daftar aplikasi terpasang terbaca");
                 Check(System.Windows.Markup.XamlReader.Parse(Theme.Xaml) is ResourceDictionary, "XAML tema valid");
                 Check(AppInfo.ProfileOf("chrome.exe --profile-directory=\"Profile 13\"") == "Profile 13", "profil Chrome terbaca");

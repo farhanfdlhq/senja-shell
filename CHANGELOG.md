@@ -2,6 +2,14 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), nomor versi mengikuti [SemVer](https://semver.org/lang/id/).
 
+## [0.5.0] - 2026-11-29
+
+### Ditambahkan
+- Tombol **Uninstall Senja Shell** di Pengaturan (bagian Tentang): menutup Senja Shell, mengembalikan taskbar Windows, menghapus autostart, shortcut Start menu, dan `SenjaShell.exe`. Catatan, agenda, dan pengaturan boleh disimpan atau ikut dihapus.
+
+### Diperbaiki
+- Aplikasi tanpa installer yang tercatat dengan path exe langsung (misalnya Laragon) kini muncul di daftar "Tambah aplikasi".
+
 ## [0.4.0] - 2026-11-29
 
 Hasil audit keamanan, bug, dan performa.
