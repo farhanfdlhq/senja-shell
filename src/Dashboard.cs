@@ -253,7 +253,7 @@ namespace Senja
         {
             var g = new Grid();
             g.Children.Add(tb);
-            var ph = new TextBlock { Text = placeholder, Foreground = S.TextDim, IsHitTestVisible = false, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = 13 };
+            var ph = new TextBlock { Text = placeholder, Foreground = S.TextDim, IsHitTestVisible = false, Margin = new Thickness(12, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis };
             tb.TextChanged += delegate { ph.Visibility = tb.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; };
             if (tb.Text.Length > 0) ph.Visibility = Visibility.Collapsed; // isi tersimpan sudah ada saat papan dibuka
             System.Windows.Automation.AutomationProperties.SetName(tb, placeholder);
@@ -276,13 +276,13 @@ namespace Senja
             var g = new Grid { Margin = new Thickness(0, 3, 0, 3) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(barW) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var b = new Bar { Width = barW };
             b.Label = Small(label); b.Label.FontWeight = FontWeights.SemiBold;
             var track = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = S.Track, VerticalAlignment = VerticalAlignment.Center };
             b.Fill = new Border { Height = 6, Width = 6, CornerRadius = new CornerRadius(3), Background = S.Accent, HorizontalAlignment = HorizontalAlignment.Left };
             var tg = new Grid(); tg.Children.Add(track); tg.Children.Add(b.Fill);
-            b.Value = Small("0%", S.Text); b.Value.HorizontalAlignment = HorizontalAlignment.Right; b.Value.FontWeight = FontWeights.SemiBold; b.Value.MinWidth = 40;
+            b.Value = Small("0%", S.Text); b.Value.HorizontalAlignment = HorizontalAlignment.Right; b.Value.FontWeight = FontWeights.SemiBold; b.Value.MinWidth = 40; b.Value.Margin = new Thickness(10, 0, 0, 0);
             Grid.SetColumn(tg, 1); Grid.SetColumn(b.Value, 2);
             g.Children.Add(b.Label); g.Children.Add(tg); g.Children.Add(b.Value);
             parent.Children.Add(g);
@@ -341,7 +341,7 @@ namespace Senja
         // ---------- kalender + agenda ----------
         FrameworkElement BuildCalendar()
         {
-            calTitle = Heading("", 22);
+            calTitle = Heading("", 20); calTitle.TextTrimming = TextTrimming.CharacterEllipsis; calTitle.Margin = new Thickness(0, 0, 8, 0);
             var prev = GlyphButton(0xE76B, "Bulan sebelumnya", delegate { calMonth = calMonth.AddMonths(-1); RenderCalendar(); }, 28);
             var next = GlyphButton(0xE76C, "Bulan berikutnya", delegate { calMonth = calMonth.AddMonths(1); RenderCalendar(); }, 28);
             next.Margin = new Thickness(6, 0, 0, 0);
@@ -356,7 +356,7 @@ namespace Senja
             agendaInput.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Enter) { AddAgenda(); e.Handled = true; } };
             var agendaHead = Heading("agenda", 16); agendaHead.Margin = new Thickness(0, 14, 0, 0);
             RenderCalendar(); RenderAgenda();
-            return Card(new StackPanel { Children = { head, calGrid, agendaHead, agendaList, input } });
+            return Card(new StackPanel { Width = 330, Children = { head, calGrid, agendaHead, agendaList, input } }); // lebar tetap: muat "September 2026"
         }
 
         void RenderCalendar()
@@ -377,7 +377,7 @@ namespace Senja
                 var num = new TextBlock { Text = d.Day.ToString(), FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, FontWeight = today ? FontWeights.Bold : FontWeights.Normal,
                     Foreground = today ? Brushes.White : S.Text, Opacity = inMonth ? 1 : 0.35 };
                 var dot = new Ellipse { Width = 4, Height = 4, Fill = today ? Brushes.White : S.Accent, Visibility = agendaDays.Contains(DayKey(d)) ? Visibility.Visible : Visibility.Hidden, Margin = new Thickness(0, 1, 0, 0) };
-                var cell = new Border { Height = 30, CornerRadius = new CornerRadius(15), Margin = new Thickness(1), Cursor = Cursors.Hand,
+                var cell = new Border { Height = 30, Width = 30, CornerRadius = new CornerRadius(15), Margin = new Thickness(1), Cursor = Cursors.Hand,
                     Background = today ? S.Accent : Brushes.Transparent, BorderBrush = sel && !today ? S.Accent : Brushes.Transparent, BorderThickness = new Thickness(2),
                     Child = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { num, dot } } };
                 var day = d;
@@ -412,7 +412,7 @@ namespace Senja
 
         void RenderAgenda()
         {
-            agendaHint.Text = "tambah agenda " + DayLabel(selectedDay).ToLower() + "  (mis. 09:00 rapat)";
+            agendaHint.Text = "agenda " + DayLabel(selectedDay).ToLower() + ", mis. 09:00 rapat";
             agendaList.Children.Clear();
             string from = DayKey(DateTime.Today);
             var items = data.Agenda.Where(a => string.CompareOrdinal(a.Date, from) >= 0)

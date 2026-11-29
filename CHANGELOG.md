@@ -14,6 +14,9 @@ Fokus kembali ke performa: papan desktop dipangkas ke tiga widget.
 ### Dihapus
 - Widget papan: jam, to-do, timer fokus beserta notifikasinya, progres harian, jurnal, panel file desktop, pintasan aplikasi, dan ilustrasi jendela senja.
 
+### Diperbaiki
+- Petunjuk di kotak agenda tidak lagi keluar batas; judul bulan tidak menabrak tombol panah; angka persen monitor sistem tidak menempel ke bar.
+
 ### Diubah
 - Papan desktop kini berisi monitor sistem, sticky note, serta kalender dan agenda. Monitor diperbarui tiap 2 detik dan hanya saat papan terlihat.
 - Data jurnal dan statistik fokus yang sudah ada tetap disimpan di `board.json` agar tidak hilang.
