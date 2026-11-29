@@ -21,7 +21,7 @@
 - **Papan desktop**: monitor sistem, sticky note, kalender dan agenda. Dua tema: Senja kaca dan Cozy.
 - **Pengaturan**: isi dock, tampilan, widget papan, jalan saat Windows mulai.
 
-Taskbar Windows disembunyikan selama Senja Shell berjalan dan kembali saat ditutup.
+Taskbar Windows disembunyikan selama Senja Shell berjalan dan kembali saat ditutup. Senja Shell juga membuat folder *Senja Shell* di Start menu.
 
 ![Tema Cozy](docs/board-cozy.jpg)
 
@@ -53,6 +53,10 @@ Saat idle: CPU sekitar 0,02%, RAM sekitar 20 MB.
 
 - Hanya monitor utama.
 - Antarmuka berbahasa Indonesia.
+
+## Code signing policy
+
+Lihat [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 
 ## Lisensi
 
