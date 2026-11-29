@@ -84,7 +84,7 @@ namespace Senja
     {
         public bool Cozy;
         public Brush Bg, CardBg, CardBorder, Text, TextDim, Title, Accent, Pill, PillText, Track;
-        public FontFamily TitleFont;
+        public FontFamily TitleFont, NoteFont;
         public FontStyle TitleStyle;
         public double Radius, BorderW;
         public Brush[] Sticky;
@@ -104,7 +104,8 @@ namespace Senja
                     Cozy = true, Bg = bg, CardBg = T.B(0xFFFFF6E6), CardBorder = T.B(0xFF4A2F17), Text = T.B(0xFF3B2414), TextDim = T.B(0xFF8A6A52),
                     Title = T.B(0xFFC2412D), Accent = T.B(0xFFD9553B), Pill = T.B(0xFF3B2414), PillText = T.B(0xFFFFE7B8), Track = T.B(0x334A2F17),
                     TitleFont = new FontFamily("Georgia"), TitleStyle = FontStyles.Italic, Radius = 14, BorderW = 2,
-                    Sticky = new[] { T.B(0xFFFFE27A), T.B(0xFFFFB7C9), T.B(0xFFBFE3C0), T.B(0xFFB9D7F2) }
+                    Sticky = new[] { T.B(0xFFFFE27A), T.B(0xFFFFB7C9), T.B(0xFFBFE3C0), T.B(0xFFB9D7F2), T.B(0xFFD9C8FF), T.B(0xFFFFCFA8) },
+                    NoteFont = new FontFamily("Segoe Print, Ink Free, Segoe UI")
                 };
             }
             return new Skin
@@ -112,7 +113,8 @@ namespace Senja
                 Cozy = false, Bg = Wallpaper(), CardBg = T.B(0x2E1A1736), CardBorder = T.CardStroke, Text = T.TextMain, TextDim = T.TextDim,
                 Title = T.TextMain, Accent = T.Accent, Pill = T.B(0x33FFFFFF), PillText = T.TextMain, Track = T.Track,
                 TitleFont = T.UI, TitleStyle = FontStyles.Normal, Radius = 18, BorderW = 1,
-                Sticky = new[] { T.B(0xCCFFE27A), T.B(0xCCFFB7C9), T.B(0xCCBFE3C0), T.B(0xCCB9D7F2) }
+                Sticky = new[] { T.B(0xCCFFE27A), T.B(0xCCFFB7C9), T.B(0xCCBFE3C0), T.B(0xCCB9D7F2), T.B(0xCCD9C8FF), T.B(0xCCFFCFA8) },
+                NoteFont = T.UI
             };
         }
 
@@ -310,9 +312,10 @@ namespace Senja
             {
                 var it = data.Stickies[i];
                 var tb = new TextBox { Text = it.Text, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
-                    Foreground = T.B(0xFF3B2414), FontSize = 13, Style = null, Template = PlainTextBoxTemplate(), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
+                    Foreground = T.B(0xFF3B2414), FontSize = S.Cozy ? 14 : 13, FontFamily = S.NoteFont, Style = null, Template = PlainTextBoxTemplate(), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
                 System.Windows.Automation.AutomationProperties.SetName(tb, "Catatan " + (i + 1));
                 tb.TextChanged += delegate { it.Text = tb.Text; Changed(); };
+                tb.ContextMenu = StickyMenu(tb, it);
                 var note = new Grid { Width = 150, Height = 130, Margin = new Thickness(0, 0, 12, 12), Background = S.Sticky[it.Color % S.Sticky.Length] };
                 if (S.Cozy) note.RenderTransform = new RotateTransform(i % 2 == 0 ? -2 : 1.5, 75, 65);
                 var x = RemoveButton(note, delegate { data.Stickies.Remove(it); RenderStickies(false); Changed(); });
@@ -326,6 +329,27 @@ namespace Senja
             if (data.Stickies.Count == 0) stickyWrap.Children.Add(Small("Klik + sticky untuk menempel catatan."));
             stickyWrap.Children.Add(wrap);
             if (focusLast && last != null) Dispatcher.BeginInvoke(new Action(delegate { last.Focus(); }), DispatcherPriority.Input);
+        }
+
+        static readonly string[] stickyNames = { "Kuning", "Pink", "Hijau", "Biru", "Ungu", "Oranye" };
+
+        /// Klik kanan sticky: edit teks, ganti warna, hapus.
+        ContextMenu StickyMenu(TextBox tb, StickyItem it)
+        {
+            var m = T.EditMenu(tb);
+            m.Items.Add(new Separator());
+            for (int c = 0; c < S.Sticky.Length; c++)
+            {
+                int color = c;
+                var header = new StackPanel { Orientation = Orientation.Horizontal };
+                header.Children.Add(new Ellipse { Width = 12, Height = 12, Fill = S.Sticky[c], Stroke = T.B(0x55FFFFFF), StrokeThickness = 1, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
+                header.Children.Add(new TextBlock { Text = stickyNames[c] + (it.Color % S.Sticky.Length == c ? "  " + (char)0x2713 : ""), VerticalAlignment = VerticalAlignment.Center });
+                m.Items.Add(T.MI(null, delegate { it.Color = color; RenderStickies(false); Changed(); }));
+                ((MenuItem)m.Items[m.Items.Count - 1]).Header = header;
+            }
+            m.Items.Add(new Separator());
+            m.Items.Add(T.MI("Hapus catatan", delegate { data.Stickies.Remove(it); RenderStickies(false); Changed(); }));
+            return m;
         }
 
         static ControlTemplate plainTb;
@@ -352,6 +376,7 @@ namespace Senja
             calGrid = new StackPanel();
             agendaList = new StackPanel { Margin = new Thickness(0, 6, 0, 8) };
             agendaInput = new TextBox();
+            agendaInput.ContextMenu = T.EditMenu(agendaInput);
             var input = Input(agendaInput, "", out agendaHint);
             agendaInput.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Enter) { AddAgenda(); e.Handled = true; } };
             var agendaHead = Heading("agenda", 16); agendaHead.Margin = new Thickness(0, 14, 0, 0);

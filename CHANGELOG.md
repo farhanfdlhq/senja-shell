@@ -9,6 +9,8 @@ Fokus kembali ke performa: papan desktop dipangkas ke tiga widget.
 ### Ditambahkan
 - Menu klik kanan bertema Senja (gelap, sudut membulat), menggantikan menu putih bawaan Windows.
 - Pengaturan bisa dibuka dari klik kanan tombol Start (logo Windows) di dock.
+- Klik kanan sticky note: ganti warna (6 warna), potong/salin/tempel, hapus catatan. Kotak teks lain juga memakai menu edit bertema.
+- Font sticky note mengikuti tema: Segoe UI untuk Senja kaca, tulisan tangan (Segoe Print) untuk Cozy.
 - Paksa tutup (End task) di menu klik kanan ikon dock, dengan konfirmasi. Aplikasi yang hang ditandai "tidak merespons". Shell Windows dan proses sistem tidak bisa ditutup paksa dari dock.
 
 ### Dihapus

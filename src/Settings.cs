@@ -170,6 +170,7 @@ namespace Senja
             body.Children.Add(addBtn);
 
             search = new TextBox();
+            search.ContextMenu = T.EditMenu(search);
             System.Windows.Automation.AutomationProperties.SetName(search, "Cari aplikasi");
             search.TextChanged += delegate { FillPicker(); };
             pickerList = new StackPanel();
@@ -275,7 +276,7 @@ namespace Senja
                 else if (l.StartsWith("### "))
                     sp.Children.Add(new TextBlock { Text = l.Substring(4), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = T.TextDim, Margin = new Thickness(0, 6, 0, 2) });
                 else if (l.StartsWith("- "))
-                    sp.Children.Add(new TextBlock { Text = "•  " + l.Substring(2), TextWrapping = TextWrapping.Wrap, Foreground = T.TextMain, Margin = new Thickness(4, 1, 0, 1) });
+                    sp.Children.Add(new TextBlock { Text = (char)0x2022 + "  " + l.Substring(2), TextWrapping = TextWrapping.Wrap, Foreground = T.TextMain, Margin = new Thickness(4, 1, 0, 1) });
                 else if (l.Length > 0 && !l.StartsWith("#") && !l.StartsWith("Format"))
                     sp.Children.Add(new TextBlock { Text = l, TextWrapping = TextWrapping.Wrap, Foreground = T.TextDim, Margin = new Thickness(0, 2, 0, 2) });
             }

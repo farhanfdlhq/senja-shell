@@ -267,6 +267,16 @@ namespace Senja
             return m;
         }
 
+        /// Menu edit bertema untuk kotak teks, menggantikan menu Cut/Copy/Paste bawaan WPF.
+        public static ContextMenu EditMenu(TextBox tb)
+        {
+            var m = Menu();
+            foreach (var c in new[] { Tuple.Create("Potong", (ICommand)ApplicationCommands.Cut), Tuple.Create("Salin", (ICommand)ApplicationCommands.Copy),
+                                      Tuple.Create("Tempel", (ICommand)ApplicationCommands.Paste), Tuple.Create("Pilih semua", (ICommand)ApplicationCommands.SelectAll) })
+                m.Items.Add(new MenuItem { Header = c.Item1, Command = c.Item2, CommandTarget = tb });
+            return m;
+        }
+
         public const string MenuXaml = @"
 <ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
   <Style x:Key='SenjaMenu' TargetType='ContextMenu'>
@@ -298,7 +308,7 @@ namespace Senja
       </Setter.Value>
     </Setter>
   </Style>
-  <Style TargetType='Separator'>
+  <Style x:Key='{x:Static MenuItem.SeparatorStyleKey}' TargetType='Separator'>
     <Setter Property='Template'>
       <Setter.Value>
         <ControlTemplate TargetType='Separator'>
