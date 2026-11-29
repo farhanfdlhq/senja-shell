@@ -1,117 +1,126 @@
-# Riwayat perubahan
+# Changelog
 
-Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), nomor versi mengikuti [SemVer](https://semver.org/lang/id/).
+**English** · [Bahasa Indonesia](CHANGELOG.id.md)
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [SemVer](https://semver.org/).
+
+## [1.1.0] - 2026-11-30
+
+### Added
+- Two interface languages: Indonesian and English. Automatic by default: Indonesian when the Windows display language or region is Indonesia, otherwise English. Change it in Settings → General → Language.
+- Start menu shortcuts are renamed to match the language.
+- Update from Settings → About → **Check for updates**. The new exe is used only if its SHA-256 matches the GitHub release, its version matches the tag, and its self-test passes. Senja Shell connects to the internet only when you press this button.
 
 ## [1.0.1] - 2026-11-30
 
-### Diubah
-- Exe rilis dibangun oleh GitHub Actions dari kode di repo dan disertai bukti build (attestation) dari GitHub.
+### Changed
+- Release exes are built by GitHub Actions from the code in the repo and come with a GitHub build attestation.
 
-### Diperbaiki
-- Saat Quick Settings (Wi-Fi, volume) atau panel notifikasi terbuka, klik aplikasi di dock kini langsung menutup panel dan membuka aplikasi itu. Sebelumnya klik tidak berpengaruh sampai panel ditutup sendiri.
+### Fixed
+- When Quick Settings (Wi-Fi, volume) or the notification panel is open, clicking an app in the dock now closes the panel and opens that app. Before, the click did nothing until you closed the panel yourself.
 
 ## [1.0.0] - 2026-11-29
 
-Rilis stabil pertama.
+First stable release.
 
-### Ditambahkan
-- Kecerahan layar di menu bar (laptop): arahkan mouse ke ikon matahari lalu scroll.
-- Pengaturan dibagi tiga tab: Konfigurasi, Tentang, dan Log versi.
-- Log versi tampil sebagai timeline dengan titik dan garis per versi.
+### Added
+- Screen brightness in the menu bar (laptops): hover the sun icon and scroll.
+- Settings is split into three tabs: Settings, About, and Changelog.
+- The changelog is shown as a timeline with a dot and line per version.
 
-### Diubah
-- Pilihan on/off di Pengaturan memakai switch, bukan kotak centang. Tema dan widget papan meredup saat papan dimatikan.
-- Volume dan kecerahan: angka persen langsung tampil dan ikut berubah selama di-scroll; touchpad mengatur lebih halus.
+### Changed
+- On/off options in Settings use switches instead of checkboxes. Board theme and widgets dim when the board is off.
+- Volume and brightness: the percentage shows right away and updates while you scroll; touchpads adjust more smoothly.
 
-### Diperbaiki
-- Teks tebal di riwayat versi tidak lagi tampil dengan tanda bintang.
-- Membuka Pengaturan saat jendelanya sudah terbuka (misalnya diminimize) kini memunculkannya ke depan; sebelumnya tidak terjadi apa-apa.
-- Tombol hanya bereaksi bila mouse ditekan dan dilepas di tombol yang sama. Sebelumnya, menyeret dari tempat lain lalu melepas di atas tombol hapus (dock di Pengaturan, sticky note) atau tutup (pratinjau jendela) ikut menjalankannya.
-- Aplikasi di dock yang exe-nya sudah tidak ada (misalnya sudah di-uninstall) tidak lagi tampil sebagai slot kosong tak terlihat: kini berupa petak berhuruf awal, dan saat diklik ada tawaran untuk melepasnya dari dock.
-- Tombol dan tab di Pengaturan menampilkan garis fokus saat dipilih dengan tombol Tab di keyboard.
-- Pertanyaan dari dock (Paksa tutup / End task, aplikasi tidak ditemukan) kini selalu tampil di depan. Sebelumnya bisa muncul di belakang jendela lain sehingga tidak terlihat, karena taskbar disembunyikan.
-- Shortcut Start menu (Pengaturan, Pulihkan Taskbar) dan autostart diperbarui tiap Senja Shell mulai bila masih menunjuk exe di lokasi lama, misalnya setelah update ke folder lain.
-- Pratinjau aplikasi dengan banyak jendela tidak lagi menutupi dock: gambar diperkecil dan kolom ditambah sampai muat.
-- Tooltip (misalnya "Start" di dock) tidak lagi muncul sendiri setelah Win+D.
+### Fixed
+- Bold text in the changelog no longer shows asterisks.
+- Opening Settings while its window is already open (for example minimized) now brings it to the front; before, nothing happened.
+- Buttons react only when the mouse is pressed and released on the same button. Before, dragging from elsewhere and releasing over a delete button (dock list in Settings, sticky note) or close button (window preview) triggered it.
+- Dock apps whose exe no longer exists (for example after uninstalling) no longer show as an invisible empty slot: they show a letter tile, and clicking offers to remove them from the dock.
+- Buttons and tabs in Settings show a focus ring when selected with the Tab key.
+- Dock prompts (Force quit / End task, app not found) always appear in front. Before, they could open behind other windows and stay hidden, since the taskbar is hidden.
+- Start menu shortcuts (Settings, Restore Taskbar) and autostart are refreshed at startup when they still point to an exe in an old location, for example after updating into another folder.
+- Previews of apps with many windows no longer cover the dock: thumbnails shrink and columns are added until they fit.
+- Tooltips (for example "Start" in the dock) no longer pop up on their own after Win+D.
 
 ## [0.5.1] - 2026-11-29
 
-### Diperbaiki
-- Ikon aplikasi yang exe-nya hanya punya ikon kecil (misalnya Laragon) tidak lagi tampil kecil di dalam kotak di dock dan Pengaturan.
+### Fixed
+- Icons of apps whose exe only has a small icon (for example Laragon) no longer show small inside a box in the dock and Settings.
 
 ## [0.5.0] - 2026-11-29
 
-### Ditambahkan
-- Tombol **Uninstall Senja Shell** di Pengaturan (bagian Tentang): menutup Senja Shell, mengembalikan taskbar Windows, menghapus autostart, shortcut Start menu, dan `SenjaShell.exe`. Catatan, agenda, dan pengaturan boleh disimpan atau ikut dihapus.
+### Added
+- **Uninstall Senja Shell** button in Settings (About): quits Senja Shell, restores the Windows taskbar, and removes autostart, the Start menu shortcuts, and `SenjaShell.exe`. Notes, agenda, and settings can be kept or deleted.
 
-### Diperbaiki
-- Aplikasi tanpa installer yang tercatat dengan path exe langsung (misalnya Laragon) kini muncul di daftar "Tambah aplikasi".
+### Fixed
+- Apps without an installer that are registered by their exe path (for example Laragon) now appear in the "Add app" list.
 
 ## [0.4.0] - 2026-11-29
 
-Hasil audit keamanan, bug, dan performa.
+Results of a security, bug, and performance audit.
 
-### Ditambahkan
-- Batas isi: sticky note maksimal 120 karakter dan 12 catatan, agenda 80 karakter, pencarian aplikasi 40 karakter.
-- Start menu > Senja Shell: shortcut "Pengaturan Senja Shell" (bisa dicari di Windows Search) dan "Pulihkan Taskbar".
-- Rilis satu file: `SenjaShell.exe` sudah memuat semuanya, termasuk pemulihan taskbar darurat (`--restore-taskbar`), sehingga `Pulihkan-Taskbar.cmd` tidak diperlukan lagi.
-- README: tombol download, cara install/uninstall, gambar papan tema Senja kaca dan Cozy.
+### Added
+- Input limits: sticky notes up to 120 characters and 12 notes, agenda 80 characters, app search 40 characters.
+- Start menu > Senja Shell: "Senja Shell Settings" (searchable in Windows Search) and "Restore Taskbar" shortcuts.
+- Single-file release: `SenjaShell.exe` contains everything, including emergency taskbar recovery (`--restore-taskbar`), so `Pulihkan-Taskbar.cmd` is no longer needed.
+- README: download button, install/uninstall steps, pictures of the Senja glass and Cozy board themes.
 
-### Diperbaiki
-- End task tidak lagi bisa mematikan Explorer setelah Windows memakai ulang nomor proses (PID); keputusan End task membaca proses tanpa cache.
-- Dock diperkecil otomatis bila aplikasinya terlalu banyak untuk lebar layar.
-- Nama aplikasi berisi `|` tidak lagi merusak daftar dock; baris ganda di pins.txt diabaikan.
-- Jendela Pengaturan tidak membeku saat memuat daftar aplikasi.
-- Dock tidak tersendat saat pins.txt berubah.
+### Fixed
+- End task can no longer kill Explorer after Windows reuses a process ID (PID); the End task check reads the process without a cache.
+- The dock shrinks automatically when there are too many apps for the screen width.
+- App names containing `|` no longer break the dock list; duplicate lines in pins.txt are ignored.
+- The Settings window no longer freezes while loading the app list.
+- The dock no longer stutters when pins.txt changes.
 
-### Keamanan
-- File data papan di atas 1 MB disisihkan, tidak dimuat.
+### Security
+- Board data files over 1 MB are set aside, not loaded.
 
-### Dihapus
-- Kode yang tidak terpakai lagi (sekitar 30 baris).
+### Removed
+- Unused code (about 30 lines).
 
 ## [0.3.0] - 2026-11-29
 
-Fokus kembali ke performa: papan desktop dipangkas ke tiga widget.
+Back to a performance focus: the desktop board is trimmed to three widgets.
 
-### Ditambahkan
-- Menu klik kanan bertema Senja (gelap, sudut membulat), menggantikan menu putih bawaan Windows.
-- Pengaturan bisa dibuka dari klik kanan tombol Start (logo Windows) di dock.
-- Klik kanan sticky note: ganti warna (6 warna), potong/salin/tempel, hapus catatan. Kotak teks lain juga memakai menu edit bertema.
-- Font sticky note mengikuti tema: Segoe UI untuk Senja kaca, tulisan tangan (Segoe Print) untuk Cozy.
-- Paksa tutup (End task) di menu klik kanan ikon dock, dengan konfirmasi. Aplikasi yang hang ditandai "tidak merespons". Shell Windows dan proses sistem tidak bisa ditutup paksa dari dock.
+### Added
+- Senja-themed right-click menus (dark, rounded corners) replace the default white Windows menus.
+- Settings can be opened by right-clicking the Start button (Windows logo) in the dock.
+- Right-click a sticky note: change color (6 colors), cut/copy/paste, delete note. Other text boxes also use the themed edit menu.
+- Sticky note font follows the theme: Segoe UI for Senja glass, handwriting (Segoe Print) for Cozy.
+- Force quit (End task) in the dock icon right-click menu, with confirmation. Hung apps are marked "not responding". The Windows shell and system processes cannot be force quit from the dock.
 
-### Dihapus
-- Widget papan: jam, to-do, timer fokus beserta notifikasinya, progres harian, jurnal, panel file desktop, pintasan aplikasi, dan ilustrasi jendela senja.
+### Removed
+- Board widgets: clock, to-do, focus timer and its notifications, daily progress, journal, desktop files panel, app shortcuts, and the sunset window illustration.
 
-### Diperbaiki
-- Petunjuk di kotak agenda tidak lagi keluar batas; judul bulan tidak menabrak tombol panah; angka persen monitor sistem tidak menempel ke bar.
+### Fixed
+- The agenda box hint no longer overflows; the month title no longer overlaps the arrow buttons; system monitor percentages no longer touch the bars.
 
-### Diubah
-- Papan desktop kini berisi monitor sistem, sticky note, serta kalender dan agenda. Monitor diperbarui tiap 2 detik dan hanya saat papan terlihat.
-- Data jurnal dan statistik fokus yang sudah ada tetap disimpan di `board.json` agar tidak hilang.
+### Changed
+- The desktop board now holds the system monitor, sticky notes, and calendar with agenda. The monitor updates every 2 seconds and only while the board is visible.
+- Existing journal and focus statistics stay in `board.json` so they are not lost.
 
 ## [0.2.0] - 2026-11-29
 
-### Ditambahkan
-- Papan desktop layar penuh menggantikan dashboard: to-do, sticky note, kalender dengan agenda (ketik `09:00 rapat` untuk agenda berjam), timer fokus 25/5/15 menit dengan notifikasi, progres harian, jurnal, panel file desktop, jam, monitor sistem, pintasan.
-- Dua tema papan: Senja kaca (wallpaper + kartu kaca) dan Cozy (pegboard, kartu kertas, ilustrasi jendela senja). Tiap widget bisa dinyalakan atau dimatikan di Pengaturan.
-- Data papan disimpan di `%APPDATA%\SenjaShell\board.json` dengan file cadangan; file rusak tidak ditimpa.
-- Nomor versi dan riwayat versi di Pengaturan → Tentang; nomor versi juga di menu klik kanan menu bar.
+### Added
+- A full-screen desktop board replaces the dashboard: to-do, sticky notes, calendar with agenda (type `09:00 meeting` for a timed item), 25/5/15-minute focus timer with notifications, daily progress, journal, desktop files panel, clock, system monitor, shortcuts.
+- Two board themes: Senja glass (wallpaper + glass cards) and Cozy (pegboard, paper cards, sunset window illustration). Each widget can be turned on or off in Settings.
+- Board data is saved in `%APPDATA%\SenjaShell\board.json` with a backup file; a damaged file is never overwritten.
+- Version number and history in Settings → About; the version also appears in the menu bar right-click menu.
 
-### Keamanan
-- ID aplikasi dan nama profil browser dari jendela lain disaring sebelum dipakai sebagai argumen.
-- Judul jendela tidak lagi dicatat di log.
+### Security
+- App IDs and browser profile names from other windows are filtered before being used as arguments.
+- Window titles are no longer written to the log.
 
 ## [0.1.0] - 2026-11-29
 
-Rilis beta pertama, diuji di Windows 11 25H2.
+First beta, tested on Windows 11 25H2.
 
-### Ditambahkan
-- Menu bar di atas layar: nama aplikasi aktif, Wi-Fi, volume, baterai, jam. Memesan ruang layar seperti taskbar.
-- Dock: ikon membesar saat disorot, titik aplikasi terbuka, sembunyi otomatis, ikon terpisah per akun Chrome/Edge.
-- Pratinjau jendela saat ikon dock disorot (DWM, termasuk jendela yang di-minimize).
-- Dashboard desktop: jam, CPU, RAM, baterai, SSD, pintasan. Muncul seketika saat `Win + D`.
-- Jendela Pengaturan bertema Senja.
-- Daftar dock awal diambil dari pin taskbar Windows.
-- `--self-test` untuk pemeriksaan cepat.
+### Added
+- Menu bar at the top of the screen: active app name, Wi-Fi, volume, battery, clock. Reserves screen space like the taskbar.
+- Dock: icons magnify on hover, dots for open apps, auto-hide, separate icons per Chrome/Edge profile.
+- Window previews when hovering a dock icon (DWM, including minimized windows).
+- Desktop dashboard: clock, CPU, RAM, battery, SSD, shortcuts. Appears instantly on `Win + D`.
+- Senja-themed Settings window.
+- The initial dock list is taken from the Windows taskbar pins.
+- `--self-test` for a quick check.

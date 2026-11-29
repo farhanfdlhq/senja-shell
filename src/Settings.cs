@@ -20,6 +20,7 @@ namespace Senja
         public static double IconSize = 48;
         public static bool Magnify = true, DockAutoHide = true, Dashboard = true;
         public static string BoardTheme = "senja";
+        public static string Lang = "auto"; // auto | id | en
         public static readonly string[] AllWidgets = { "system", "sticky", "calendar" };
         public static HashSet<string> Widgets = new HashSet<string>(AllWidgets);
 
@@ -43,6 +44,7 @@ namespace Senja
                 else if (k == "dockAutoHide" && bool.TryParse(v, out b)) DockAutoHide = b;
                 else if (k == "dashboard" && bool.TryParse(v, out b)) Dashboard = b;
                 else if (k == "boardTheme" && (v == "senja" || v == "cozy")) BoardTheme = v;
+                else if (k == "lang" && (v == "auto" || v == "id" || v == "en")) Lang = v;
                 else if (k == "widgets") Widgets = new HashSet<string>(v.Split(',').Select(x => x.Trim()).Where(x => AllWidgets.Contains(x)));
             }
         }
@@ -50,7 +52,7 @@ namespace Senja
         public static string Serialize()
         {
             return "iconSize=" + IconSize.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\r\nmagnify=" + Magnify +
-                   "\r\ndockAutoHide=" + DockAutoHide + "\r\ndashboard=" + Dashboard + "\r\nboardTheme=" + BoardTheme +
+                   "\r\ndockAutoHide=" + DockAutoHide + "\r\ndashboard=" + Dashboard + "\r\nboardTheme=" + BoardTheme + "\r\nlang=" + Lang +
                    "\r\nwidgets=" + string.Join(",", AllWidgets.Where(Widgets.Contains)) + "\r\n";
         }
     }
@@ -91,8 +93,11 @@ namespace Senja
             {
                 string dir = StartMenuDir;
                 Directory.CreateDirectory(dir);
-                Refresh(Path.Combine(dir, "Pengaturan Senja Shell.lnk"), "--settings", true);
-                Refresh(Path.Combine(dir, "Pulihkan Taskbar.lnk"), "--restore-taskbar", true);
+                string settings = SettingsWindow.WindowTitle, restore = L.S("Pulihkan Taskbar", "Restore Taskbar");
+                foreach (var old in new[] { "Pengaturan Senja Shell", "Senja Shell Settings", "Pulihkan Taskbar", "Restore Taskbar" })
+                    if (old != settings && old != restore && File.Exists(Path.Combine(dir, old + ".lnk"))) File.Delete(Path.Combine(dir, old + ".lnk")); // nama bahasa lain
+                Refresh(Path.Combine(dir, settings + ".lnk"), "--settings", true);
+                Refresh(Path.Combine(dir, restore + ".lnk"), "--restore-taskbar", true);
                 Refresh(Lnk, null, false); // autostart: hanya diperbarui bila memang diaktifkan
             }
             catch (Exception ex) { Shell.Log("Shortcut Start menu: " + ex.Message); }
@@ -172,13 +177,14 @@ namespace Senja
         TextBox search;
         ComboBox size;
         CheckBox magnify, autoHide, dashboard, autostart;
-        ComboBox boardTheme;
+        ComboBox boardTheme, lang;
+        public static string WindowTitle { get { return L.S("Pengaturan Senja Shell", "Senja Shell Settings"); } }
         readonly List<CheckBox> widgetChecks = new List<CheckBox>();
         List<KeyValuePair<string, string>> apps;
 
         public SettingsWindow()
         {
-            Title = "Pengaturan Senja Shell"; Width = 560; Height = 760; WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            Title = WindowTitle; Width = 560; Height = 760; WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ResizeMode = ResizeMode.CanResize; MinWidth = 480; MinHeight = 480;
             Background = T.B(0xFF17142F); Foreground = T.TextMain; FontFamily = T.UI; FontSize = 13;
             UseLayoutRounding = true;
@@ -202,10 +208,10 @@ namespace Senja
 
             var body = new StackPanel { Margin = new Thickness(24, 20, 24, 12) };
 
-            body.Children.Add(Heading("Aplikasi di Dock"));
+            body.Children.Add(Heading(L.S("Aplikasi di Dock", "Dock apps")));
             pinList = new StackPanel();
             body.Children.Add(Card(pinList));
-            addBtn = Button("Tambah aplikasi", false, TogglePicker);
+            addBtn = Button(L.S("Tambah aplikasi", "Add app"), false, TogglePicker);
             addBtn.HorizontalAlignment = HorizontalAlignment.Left; addBtn.Margin = new Thickness(0, 10, 0, 0);
             PreviewKeyDown += delegate(object s, KeyEventArgs e)
             {
@@ -216,36 +222,36 @@ namespace Senja
             search = new TextBox();
             search.ContextMenu = T.EditMenu(search);
             search.MaxLength = 40;
-            System.Windows.Automation.AutomationProperties.SetName(search, "Cari aplikasi");
+            System.Windows.Automation.AutomationProperties.SetName(search, L.S("Cari aplikasi", "Search apps"));
             search.TextChanged += delegate { FillPicker(); };
             pickerList = new StackPanel();
             picker = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 10, 0, 0) };
-            picker.Children.Add(Hint("Cari aplikasi"));
+            picker.Children.Add(Hint(L.S("Cari aplikasi", "Search apps")));
             picker.Children.Add(search);
             picker.Children.Add(Card(new ScrollViewer { MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = pickerList }));
             body.Children.Add(picker);
 
-            body.Children.Add(Heading("Tampilan"));
+            body.Children.Add(Heading(L.S("Tampilan", "Appearance")));
             size = new ComboBox { Width = 180, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 8) };
-            size.Items.Add("Kecil"); size.Items.Add("Sedang"); size.Items.Add("Besar");
+            size.Items.Add(L.S("Kecil", "Small")); size.Items.Add(L.S("Sedang", "Medium")); size.Items.Add(L.S("Besar", "Large"));
             size.SelectedIndex = Config.IconSize <= 42 ? 0 : Config.IconSize >= 54 ? 2 : 1;
-            body.Children.Add(Hint("Ukuran ikon dock"));
+            body.Children.Add(Hint(L.S("Ukuran ikon dock", "Dock icon size")));
             body.Children.Add(size);
-            magnify = Check("Ikon membesar saat disorot", Config.Magnify);
-            autoHide = Check("Sembunyikan dock saat tertutup jendela", Config.DockAutoHide);
+            magnify = Check(L.S("Ikon membesar saat disorot", "Magnify icons on hover"), Config.Magnify);
+            autoHide = Check(L.S("Sembunyikan dock saat tertutup jendela", "Hide the dock when a window covers it"), Config.DockAutoHide);
             body.Children.Add(magnify); body.Children.Add(autoHide);
 
-            body.Children.Add(Heading("Papan desktop"));
-            dashboard = Check("Tampilkan papan di desktop", Config.Dashboard);
+            body.Children.Add(Heading(L.S("Papan desktop", "Desktop board")));
+            dashboard = Check(L.S("Tampilkan papan di desktop", "Show the board on the desktop"), Config.Dashboard);
             body.Children.Add(dashboard);
             boardTheme = new ComboBox { Width = 180, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 8) };
-            boardTheme.Items.Add("Senja kaca"); boardTheme.Items.Add("Cozy");
+            boardTheme.Items.Add(L.S("Senja kaca", "Senja glass")); boardTheme.Items.Add("Cozy");
             boardTheme.SelectedIndex = Config.BoardTheme == "cozy" ? 1 : 0;
-            var themeHint = Hint("Tema papan"); themeHint.Margin = new Thickness(0, 10, 0, 4);
+            var themeHint = Hint(L.S("Tema papan", "Board theme")); themeHint.Margin = new Thickness(0, 10, 0, 4);
             body.Children.Add(themeHint);
             body.Children.Add(boardTheme);
-            body.Children.Add(Hint("Widget yang ditampilkan"));
-            var names = new Dictionary<string, string> { { "system", "Monitor sistem" }, { "sticky", "Sticky note" }, { "calendar", "Kalender & agenda" } };
+            body.Children.Add(Hint(L.S("Widget yang ditampilkan", "Widgets")));
+            var names = new Dictionary<string, string> { { "system", L.S("Monitor sistem", "System monitor") }, { "sticky", "Sticky notes" }, { "calendar", L.S("Kalender & agenda", "Calendar & agenda") } };
             var widgetList = new StackPanel();
             foreach (var w in Config.AllWidgets)
             {
@@ -259,20 +265,26 @@ namespace Senja
             dashboard.Unchecked += delegate { boardOn(); };
             boardOn();
 
-            body.Children.Add(Heading("Umum"));
-            autostart = Check("Jalankan Senja Shell saat Windows mulai", Autostart.Enabled);
+            body.Children.Add(Heading(L.S("Umum", "General")));
+            autostart = Check(L.S("Jalankan Senja Shell saat Windows mulai", "Start Senja Shell with Windows"), Autostart.Enabled);
             body.Children.Add(autostart);
+            var langHint = Hint(L.S("Bahasa", "Language")); langHint.Margin = new Thickness(0, 10, 0, 4);
+            body.Children.Add(langHint);
+            lang = new ComboBox { Width = 180, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 8) };
+            lang.Items.Add(L.S("Otomatis", "Automatic")); lang.Items.Add("Bahasa Indonesia"); lang.Items.Add("English");
+            lang.SelectedIndex = Config.Lang == "id" ? 1 : Config.Lang == "en" ? 2 : 0;
+            body.Children.Add(lang);
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(24, 8, 24, 20) };
-            buttons.Children.Add(Button("Batal", false, Close));
-            var save = Button("Simpan", true, Save); save.Margin = new Thickness(10, 0, 0, 0);
+            buttons.Children.Add(Button(L.S("Batal", "Cancel"), false, Close));
+            var save = Button(L.S("Simpan", "Save"), true, Save); save.Margin = new Thickness(10, 0, 0, 0);
             buttons.Children.Add(save);
 
             var pages = new FrameworkElement[] { body, AboutPage(), new Border { Margin = new Thickness(24, 20, 24, 20), Child = Changelog() } };
             var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = body };
             var tabBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 0, 20, 0) };
             var tabs = new List<Border>();
-            foreach (var name in new[] { "Konfigurasi", "Tentang", "Log versi" })
+            foreach (var name in new[] { L.S("Konfigurasi", "Settings"), L.S("Tentang", "About"), L.S("Log versi", "Changelog") })
             {
                 int idx = tabs.Count;
                 tabs.Add(Tab(name, delegate
@@ -311,7 +323,8 @@ namespace Senja
 
         public static string ChangelogText()
         {
-            var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("changelog.md");
+            var asm = Assembly.GetExecutingAssembly();
+            var s = (L.En ? null : asm.GetManifestResourceStream("changelog.id.md")) ?? asm.GetManifestResourceStream("changelog.md");
             if (s == null) return null;
             using (var r = new StreamReader(s)) return r.ReadToEnd();
         }
@@ -321,7 +334,7 @@ namespace Senja
         {
             var sp = new StackPanel();
             string text = ChangelogText();
-            if (text == null) { sp.Children.Add(Hint("Riwayat versi tidak tersedia.")); return sp; }
+            if (text == null) { sp.Children.Add(Hint(L.S("Riwayat versi tidak tersedia.", "Version history is not available."))); return sp; }
             var accent = T.B(0xFF7046EE);
             StackPanel cur = null;
             Border tail = null;
@@ -346,7 +359,7 @@ namespace Senja
                     head.Children.Add(new TextBlock { Text = parts[0], FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = T.TextMain });
                     if (parts.Length > 1) head.Children.Add(new TextBlock { Text = parts[1], Foreground = T.TextDim, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
                     if (latest) head.Children.Add(new Border { Background = T.B(0x557046EE), CornerRadius = new CornerRadius(6), Padding = new Thickness(7, 1, 7, 2), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-                        Child = new TextBlock { Text = "terbaru", FontSize = 11, Foreground = T.TextMain } });
+                        Child = new TextBlock { Text = L.S("terbaru", "latest"), FontSize = 11, Foreground = T.TextMain } });
                     cur.Children.Add(head);
                     sp.Children.Add(row);
                 }
@@ -371,23 +384,81 @@ namespace Senja
             head.Children.Add(logo);
             var title = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             title.Children.Add(new TextBlock { Text = "Senja Shell", FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = T.TextMain });
-            title.Children.Add(Hint("Versi " + Shell.Version + (Shell.Version.StartsWith("0.") ? " (beta)" : "")));
+            title.Children.Add(Hint(L.S("Versi ", "Version ") + Shell.Version + (Shell.Version.StartsWith("0.") ? " (beta)" : "")));
             head.Children.Add(title);
             p.Children.Add(head);
-            p.Children.Add(new TextBlock { Text = "Menu bar, dock, dan papan desktop bergaya macOS untuk Windows. Satu file program kecil, tanpa aplikasi pihak ketiga, dan tidak mengirim apa pun ke internet.",
+            p.Children.Add(new TextBlock { Text = L.S("Menu bar, dock, dan papan desktop bergaya macOS untuk Windows. Satu file program kecil, tanpa aplikasi pihak ketiga, dan tanpa pelacakan.",
+                "A macOS-style menu bar, dock, and desktop board for Windows. One small program file, no third-party apps, and no tracking."),
                 TextWrapping = TextWrapping.Wrap, Foreground = T.TextMain, Margin = new Thickness(0, 16, 0, 0) });
 
-            p.Children.Add(Heading("Proyek"));
-            p.Children.Add(Hint("Kode sumber terbuka, lisensi MIT."));
-            var gh = Button("Buka halaman GitHub", false, delegate { try { Process.Start(RepoUrl); } catch { } });
+            p.Children.Add(Heading(L.S("Proyek", "Project")));
+            p.Children.Add(Hint(L.S("Kode sumber terbuka, lisensi MIT.", "Open source, MIT license.")));
+            var gh = Button(L.S("Buka halaman GitHub", "Open GitHub page"), false, delegate { try { Process.Start(RepoUrl); } catch { } });
             gh.HorizontalAlignment = HorizontalAlignment.Left; gh.Margin = new Thickness(0, 6, 0, 0);
             p.Children.Add(gh);
 
-            p.Children.Add(Heading("Darurat"));
-            p.Children.Add(Hint("Kalau taskbar Windows tidak kembali, cari \"Pulihkan Taskbar\" di Start menu."));
+            p.Children.Add(Heading("Update"));
+            var updHint = Hint(L.S("Senja Shell hanya terhubung ke internet (GitHub) saat tombol ini ditekan.", "Senja Shell only connects to the internet (GitHub) when you press this button."));
+            p.Children.Add(updHint);
+            var updRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+            Updater.Release found = null;
+            bool busy = false;
+            Border upd = null;
+            var notes = Button(L.S("Lihat perubahan", "What's new"), false, delegate { try { Process.Start(Updater.ReleasesUrl); } catch { } });
+            notes.Visibility = Visibility.Collapsed; notes.Margin = new Thickness(10, 0, 0, 0);
+            Action<bool> ready = delegate(bool on) { busy = !on; upd.IsEnabled = on; upd.Opacity = on ? 1 : 0.5; };
+            upd = Button(L.S("Periksa update", "Check for updates"), false, delegate
+            {
+                if (busy) return;
+                ready(false);
+                var rel = found;
+                Action<string> say = delegate(string s) { Dispatcher.BeginInvoke(new Action(delegate { updHint.Text = s; })); };
+                var th = new System.Threading.Thread(delegate()
+                {
+                    try
+                    {
+                        if (rel == null)
+                        {
+                            say(L.S("Memeriksa...", "Checking..."));
+                            var r = Updater.Check();
+                            Dispatcher.BeginInvoke(new Action(delegate
+                            {
+                                ready(true);
+                                if (r == null) { updHint.Text = L.S("Sudah versi terbaru (", "You have the latest version (") + Shell.Version + ")."; return; }
+                                found = r;
+                                updHint.Text = L.S("Versi " + r.Version.ToString(3) + " tersedia.", "Version " + r.Version.ToString(3) + " is available.");
+                                ((TextBlock)upd.Child).Text = L.S("Update ke ", "Update to ") + r.Version.ToString(3);
+                                notes.Visibility = Visibility.Visible;
+                            }));
+                        }
+                        else
+                        {
+                            Updater.Install(rel, say);
+                            Dispatcher.BeginInvoke(new Action(delegate
+                            {
+                                try { Updater.RestartShell(); Close(); }
+                                catch (Exception ex) { Shell.Log("Restart setelah update: " + ex.Message); updHint.Text = L.S("Update terpasang. Pilih Muat ulang Senja Shell di menu logo untuk memakainya.", "Update installed. Choose Reload Senja Shell from the logo menu to use it."); }
+                            }));
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Shell.Log("Update gagal: " + ex.Message);
+                        Dispatcher.BeginInvoke(new Action(delegate { ready(true); updHint.Text = L.S("Gagal: ", "Failed: ") + ex.Message; }));
+                    }
+                });
+                th.IsBackground = true;
+                th.Start();
+            });
+            updRow.Children.Add(upd);
+            updRow.Children.Add(notes);
+            p.Children.Add(updRow);
+
+            p.Children.Add(Heading(L.S("Darurat", "Emergency")));
+            p.Children.Add(Hint(L.S("Kalau taskbar Windows tidak kembali, cari \"Pulihkan Taskbar\" di Start menu.", "If the Windows taskbar does not come back, search the Start menu for \"Restore Taskbar\".")));
 
             p.Children.Add(Heading("Uninstall"));
-            p.Children.Add(Hint("Menutup Senja Shell, mengembalikan taskbar Windows, lalu menghapus autostart, shortcut Start menu, dan SenjaShell.exe."));
+            p.Children.Add(Hint(L.S("Menutup Senja Shell, mengembalikan taskbar Windows, lalu menghapus autostart, shortcut Start menu, dan SenjaShell.exe.", "Quits Senja Shell, restores the Windows taskbar, then removes autostart, the Start menu shortcuts, and SenjaShell.exe.")));
             var uninstall = Button("Uninstall Senja Shell", false, Uninstall);
             ((TextBlock)uninstall.Child).Foreground = T.B(0xFFFF8A80);
             uninstall.HorizontalAlignment = HorizontalAlignment.Left; uninstall.Margin = new Thickness(0, 6, 0, 0);
@@ -433,16 +504,16 @@ namespace Senja
         FrameworkElement TitleBar()
         {
             var bar = new DockPanel { Height = 40, Background = Brushes.Transparent };
-            var close = Caption(0xE8BB, "Tutup", T.B(0xFFC42B1C), Close);
-            var max = Caption(0xE922, "Maksimalkan", T.B(0x1FFFFFFF), delegate { WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; });
+            var close = Caption(0xE8BB, L.S("Tutup", "Close"), T.B(0xFFC42B1C), Close);
+            var max = Caption(0xE922, L.S("Maksimalkan", "Maximize"), T.B(0x1FFFFFFF), delegate { WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; });
             maxGlyph = (TextBlock)max.Child;
-            var min = Caption(0xE921, "Minimalkan", T.B(0x1FFFFFFF), delegate { WindowState = WindowState.Minimized; });
+            var min = Caption(0xE921, L.S("Minimalkan", "Minimize"), T.B(0x1FFFFFFF), delegate { WindowState = WindowState.Minimized; });
             StateChanged += delegate { maxGlyph.Text = ((char)(WindowState == WindowState.Maximized ? 0xE923 : 0xE922)).ToString(); };
             foreach (var b in new[] { close, max, min }) { DockPanel.SetDock(b, Dock.Right); bar.Children.Add(b); }
             var icon = new Image { Width = 16, Height = 16, Margin = new Thickness(16, 0, 10, 0), Source = AppIcon(20) };
             DockPanel.SetDock(icon, Dock.Left);
             bar.Children.Add(icon);
-            bar.Children.Add(new TextBlock { Text = "Pengaturan", VerticalAlignment = VerticalAlignment.Center, Foreground = T.TextDim, FontSize = 12 });
+            bar.Children.Add(new TextBlock { Text = L.S("Pengaturan", "Settings"), VerticalAlignment = VerticalAlignment.Center, Foreground = T.TextDim, FontSize = 12 });
             return bar;
         }
 
@@ -464,16 +535,16 @@ namespace Senja
         void FillPins()
         {
             pinList.Children.Clear();
-            if (pins.Count == 0) pinList.Children.Add(Hint("Dock kosong. Tambahkan aplikasi di bawah."));
+            if (pins.Count == 0) pinList.Children.Add(Hint(L.S("Dock kosong. Tambahkan aplikasi di bawah.", "The dock is empty. Add apps below.")));
             for (int i = 0; i < pins.Count; i++)
             {
                 int idx = i;
                 var p = pins[i];
                 var g = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
                 var tools = new StackPanel { Orientation = Orientation.Horizontal };
-                tools.Children.Add(IconButton(0xE70E, "Naikkan", idx > 0, delegate { Move(idx, -1); }));
-                tools.Children.Add(IconButton(0xE70D, "Turunkan", idx < pins.Count - 1, delegate { Move(idx, 1); }));
-                tools.Children.Add(IconButton(0xE711, "Hapus dari dock", true, delegate { pins.RemoveAt(idx); FillPins(); }));
+                tools.Children.Add(IconButton(0xE70E, L.S("Naikkan", "Move up"), idx > 0, delegate { Move(idx, -1); }));
+                tools.Children.Add(IconButton(0xE70D, L.S("Turunkan", "Move down"), idx < pins.Count - 1, delegate { Move(idx, 1); }));
+                tools.Children.Add(IconButton(0xE711, L.S("Hapus dari dock", "Remove from dock"), true, delegate { pins.RemoveAt(idx); FillPins(); }));
                 DockPanel.SetDock(tools, Dock.Right);
                 g.Children.Add(tools);
                 var img = new Image { Width = 22, Height = 22, Margin = new Thickness(0, 0, 10, 0), Source = p.Icon };
@@ -496,11 +567,11 @@ namespace Senja
             {
                 picker.Visibility = Visibility.Collapsed;
                 search.Text = "";
-                label.Text = "Tambah aplikasi";
+                label.Text = L.S("Tambah aplikasi", "Add app");
                 return;
             }
             picker.Visibility = Visibility.Visible;
-            label.Text = "Tutup daftar";
+            label.Text = L.S("Tutup daftar", "Close list");
             if (apps == null && !loadingApps)
             {
                 // membaca semua aplikasi terpasang butuh 1-2 detik: di thread lain agar jendela tetap responsif
@@ -525,14 +596,14 @@ namespace Senja
         void FillPicker()
         {
             pickerList.Children.Clear();
-            if (apps == null) { pickerList.Children.Add(Hint("Memuat daftar aplikasi...")); return; }
+            if (apps == null) { pickerList.Children.Add(Hint(L.S("Memuat daftar aplikasi...", "Loading apps..."))); return; }
             string q = search.Text.Trim();
             foreach (var a in apps.Where(x => q.Length == 0 || x.Key.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0).Take(60))
             {
                 var app = a;
                 bool already = pins.Any(p => string.Equals(p.Target, app.Value, StringComparison.OrdinalIgnoreCase));
                 var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
-                var add = Button(already ? "Sudah ada" : "Tambah", false, delegate
+                var add = Button(already ? L.S("Sudah ada", "Added") : L.S("Tambah", "Add"), false, delegate
                 {
                     pins.Add(DockItem.FromTarget(app.Key, app.Value, null, true));
                     FillPins(); FillPicker();
@@ -548,9 +619,11 @@ namespace Senja
         /// Hapus autostart, Start menu, (opsional) data, kembalikan taskbar, lalu hapus exe ini sendiri.
         void Uninstall()
         {
-            if (MessageBox.Show(this, "Uninstall Senja Shell?\n\nSenja Shell akan ditutup, taskbar Windows dikembalikan, dan autostart, shortcut Start menu, serta SenjaShell.exe dihapus.",
+            if (MessageBox.Show(this, L.S("Uninstall Senja Shell?\n\nSenja Shell akan ditutup, taskbar Windows dikembalikan, dan autostart, shortcut Start menu, serta SenjaShell.exe dihapus.",
+                    "Uninstall Senja Shell?\n\nSenja Shell will quit, the Windows taskbar comes back, and autostart, the Start menu shortcuts, and SenjaShell.exe are removed."),
                     "Uninstall Senja Shell", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-            bool wipe = MessageBox.Show(this, "Hapus juga catatan, agenda, daftar dock, dan pengaturan?\n\nPilih No untuk menyimpannya, supaya bisa dipakai lagi kalau install ulang.",
+            bool wipe = MessageBox.Show(this, L.S("Hapus juga catatan, agenda, daftar dock, dan pengaturan?\n\nPilih No untuk menyimpannya, supaya bisa dipakai lagi kalau install ulang.",
+                    "Also delete notes, agenda, dock apps, and settings?\n\nChoose No to keep them for a later reinstall."),
                     "Uninstall Senja Shell", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
             try
             {
@@ -558,13 +631,13 @@ namespace Senja
                 if (Directory.Exists(Autostart.StartMenuDir)) Directory.Delete(Autostart.StartMenuDir, true);
                 Shell.StopAndRestoreTaskbar(); // tutup shell dulu agar file data tidak sedang dipakai
                 if (wipe && Directory.Exists(Shell.Dir)) Directory.Delete(Shell.Dir, true);
-                MessageBox.Show(this, "Senja Shell sudah di-uninstall." + (wipe ? "" : "\nData kamu tetap tersimpan di " + Shell.Dir), "Uninstall Senja Shell", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, L.S("Senja Shell sudah di-uninstall.", "Senja Shell has been uninstalled.") + (wipe ? "" : L.S("\nData kamu tetap tersimpan di ", "\nYour data is kept in ") + Shell.Dir), "Uninstall Senja Shell", MessageBoxButton.OK, MessageBoxImage.Information);
                 // exe yang sedang berjalan tidak bisa menghapus dirinya: serahkan ke cmd, yang menunggu proses ini keluar
-                Process.Start(new ProcessStartInfo("cmd.exe", "/c ping 127.0.0.1 -n 3 > nul & del /f /q \"" + Process.GetCurrentProcess().MainModule.FileName + "\"") { CreateNoWindow = true, UseShellExecute = false });
+                Process.Start(new ProcessStartInfo("cmd.exe", "/c ping 127.0.0.1 -n 3 > nul & del /f /q \"" + Shell.ExePath + "\" \"" + Shell.ExePath + ".old\"") { CreateNoWindow = true, UseShellExecute = false });
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Uninstall belum selesai: " + ex.Message, "Uninstall Senja Shell", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, L.S("Uninstall belum selesai: ", "Uninstall did not finish: ") + ex.Message, "Uninstall Senja Shell", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             Application.Current.Shutdown();
@@ -579,6 +652,7 @@ namespace Senja
                 Config.DockAutoHide = autoHide.IsChecked == true;
                 Config.Dashboard = dashboard.IsChecked == true;
                 Config.BoardTheme = boardTheme.SelectedIndex == 1 ? "cozy" : "senja";
+                Config.Lang = new[] { "auto", "id", "en" }[Math.Max(0, lang.SelectedIndex)];
                 Config.Widgets = new HashSet<string>(widgetChecks.Where(c => c.IsChecked == true).Select(c => (string)c.Tag));
                 Shell.Pins = pins;
                 Shell.SavePins();
@@ -589,7 +663,7 @@ namespace Senja
             catch (Exception ex)
             {
                 Shell.Log("Simpan pengaturan: " + ex);
-                MessageBox.Show(this, "Pengaturan gagal disimpan: " + ex.Message, "Senja Shell", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, L.S("Pengaturan gagal disimpan: ", "Settings could not be saved: ") + ex.Message, "Senja Shell", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -838,8 +912,23 @@ namespace Senja
                 Check(AppInfo.ProfileOf("chrome.exe --profile-directory=Default\" --load-extension=C:\\x") == null, "profil berisi kutip ditolak");
                 Check(System.Windows.Markup.XamlReader.Parse(Theme.CozyXaml) is ResourceDictionary, "XAML tema cozy valid");
                 Check(T.Menu().Style != null, "XAML menu klik kanan valid");
-                var cl = SettingsWindow.ChangelogText();
-                Check(cl != null && cl.Contains("## [" + Shell.Version + "]"), "CHANGELOG memuat versi " + Shell.Version);
+                foreach (var lang in new[] { "en", "id" })
+                {
+                    Config.Parse("lang=" + lang);
+                    var cl = SettingsWindow.ChangelogText();
+                    Check(cl != null && cl.Contains("## [" + Shell.Version + "]") && cl.Contains(lang == "en" ? "# Changelog" : "# Riwayat"), "CHANGELOG " + lang + " memuat versi " + Shell.Version);
+                }
+                Check(!L.En && L.S("a", "b") == "a", "bahasa Indonesia");
+                Config.Parse("lang=en");
+                Check(L.En && L.S("a", "b") == "b", "bahasa English");
+                Config.Parse("lang=ngawur");
+                Check(Config.Lang == "en", "nilai bahasa tidak dikenal diabaikan");
+                Config.Parse("lang=auto");
+                var rel = Updater.Parse("{\"tag_name\":\"v1.2.3\",\"assets\":[{\"name\":\"SenjaShell.exe\",\"uploader\":{\"login\":\"x\"},\"digest\":\"sha256:" + new string('a', 64) + "\"}]}");
+                Check(rel.Tag == "v1.2.3" && rel.Version == new Version(1, 2, 3) && rel.Sha256 == new string('a', 64), "data rilis update terbaca");
+                bool bad = false;
+                try { Updater.Parse("{\"tag_name\":\"v1.2.3/../x\",\"assets\":[]}"); } catch { bad = true; }
+                Check(bad, "tag rilis tidak wajar ditolak");
                 Config.Parse("boardTheme=cozy\nwidgets=sticky, calendar,todo,ngawur");
                 Check(Config.BoardTheme == "cozy" && Config.Widgets.SetEquals(new[] { "sticky", "calendar" }), "tema & widget papan");
                 var bd = new BoardData().Fix();

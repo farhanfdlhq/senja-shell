@@ -21,15 +21,15 @@ namespace Senja
                 bool first;
                 using (new Mutex(true, "Local\\SenjaShellSettings", out first))
                 {
+                    Config.Load();
                     if (!first)
                     {
                         // sudah terbuka (mungkin diminimize atau tertutup jendela lain): bawa ke depan
-                        IntPtr h = N.FindWindow(null, "Pengaturan Senja Shell");
+                        IntPtr h = N.FindWindow(null, SettingsWindow.WindowTitle);
                         if (h != IntPtr.Zero) { if (N.IsIconic(h)) N.ShowWindow(h, N.SW_RESTORE); N.SetForegroundWindow(h); }
                         return;
                     }
                     Directory.CreateDirectory(Shell.Dir);
-                    Config.Load();
                     try { new Application().Run(new SettingsWindow()); }
                     catch (Exception ex) { Shell.Log("Pengaturan crash: " + ex); }
                 }
@@ -66,6 +66,7 @@ namespace Senja
     static class Shell
     {
         public static readonly string Version = typeof(Shell).Assembly.GetName().Version.ToString(3);
+        public static readonly string ExePath = Process.GetCurrentProcess().MainModule.FileName; // dicatat saat mulai: tetap path asli walau exe diganti saat update
         public static readonly string Dir =Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SenjaShell");
         public static string PinsFile { get { return Path.Combine(Dir, "pins.txt"); } }
 
@@ -84,6 +85,7 @@ namespace Senja
             Directory.CreateDirectory(Dir);
             Config.Load();
             Log("Senja Shell mulai");
+            try { File.Delete(ExePath + ".old"); } catch { } // sisa update; gagal bila jendela Pengaturan lama masih terbuka, dicoba lagi lain kali
             LoadPins();
 
             WinEvents.Start();
@@ -289,11 +291,11 @@ namespace Senja
             var about = T.MI("Senja Shell " + Version, null); about.IsEnabled = false;
             m.Items.Add(about);
             m.Items.Add(new System.Windows.Controls.Separator());
-            m.Items.Add(T.MI("Pengaturan Senja Shell", delegate { Process.Start(Process.GetCurrentProcess().MainModule.FileName, "--settings"); }));
+            m.Items.Add(T.MI(SettingsWindow.WindowTitle, delegate { Process.Start(Process.GetCurrentProcess().MainModule.FileName, "--settings"); }));
             m.Items.Add(T.MI("Start menu", delegate { N.PressKeys(N.VK_LWIN); }));
             m.Items.Add(new System.Windows.Controls.Separator());
-            m.Items.Add(T.MI("Muat ulang Senja Shell", Restart));
-            m.Items.Add(T.MI("Keluar (kembalikan taskbar Windows)", Exit));
+            m.Items.Add(T.MI(L.S("Muat ulang Senja Shell", "Reload Senja Shell"), Restart));
+            m.Items.Add(T.MI(L.S("Keluar (kembalikan taskbar Windows)", "Quit (restore Windows taskbar)"), Exit));
             return m;
         }
 
@@ -314,7 +316,7 @@ namespace Senja
         {
             if (restarting) return; // watcher file sering memicu dua kali per simpan
             restarting = true;
-            Process.Start(Process.GetCurrentProcess().MainModule.FileName);
+            Process.Start(ExePath);
             Exit();
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.NetworkInformation;
@@ -223,6 +224,20 @@ namespace Senja
         }
     }
 
+    // ===================== BAHASA =====================
+    /// Teks antarmuka dua bahasa. "auto": Indonesia bila bahasa tampilan Windows "id" atau lokasi Windows Indonesia
+    /// (banyak pengguna di Indonesia memakai Windows berbahasa English), selain itu English.
+    static class L
+    {
+        [DllImport("kernel32.dll")] static extern int GetUserGeoID(int geoClass);
+        const int GEOCLASS_NATION = 16, GEO_INDONESIA = 111;
+        static readonly bool WindowsId = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "id" || GetUserGeoID(GEOCLASS_NATION) == GEO_INDONESIA;
+        public static bool En { get { return Config.Lang == "en" || (Config.Lang == "auto" && !WindowsId); } }
+        public static string S(string id, string en) { return En ? en : id; }
+        static readonly CultureInfo IdC = new CultureInfo("id-ID"), EnC = new CultureInfo("en-US");
+        public static CultureInfo Culture { get { return En ? EnC : IdC; } }
+    }
+
     // ===================== TEMA =====================
     static class T
     {
@@ -340,8 +355,8 @@ namespace Senja
         public static ContextMenu EditMenu(TextBox tb)
         {
             var m = Menu();
-            foreach (var c in new[] { Tuple.Create("Potong", (ICommand)ApplicationCommands.Cut), Tuple.Create("Salin", (ICommand)ApplicationCommands.Copy),
-                                      Tuple.Create("Tempel", (ICommand)ApplicationCommands.Paste), Tuple.Create("Pilih semua", (ICommand)ApplicationCommands.SelectAll) })
+            foreach (var c in new[] { Tuple.Create(L.S("Potong", "Cut"), (ICommand)ApplicationCommands.Cut), Tuple.Create(L.S("Salin", "Copy"), (ICommand)ApplicationCommands.Copy),
+                                      Tuple.Create(L.S("Tempel", "Paste"), (ICommand)ApplicationCommands.Paste), Tuple.Create(L.S("Pilih semua", "Select all"), (ICommand)ApplicationCommands.SelectAll) })
                 m.Items.Add(new MenuItem { Header = c.Item1, Command = c.Item2, CommandTarget = tb });
             return m;
         }

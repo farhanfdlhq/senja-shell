@@ -1,68 +1,71 @@
 <p align="center">
-  <img src="docs/icon.png" width="96" alt="Ikon Senja Shell">
+  <img src="docs/icon.png" width="96" alt="Senja Shell icon">
 </p>
 
 <h1 align="center">Senja Shell</h1>
 
-<p align="center">Menu bar, dock, dan papan desktop bergaya macOS untuk Windows.</p>
+<p align="center">A macOS-style menu bar, dock, and desktop board for Windows.</p>
 
 <p align="center">
-  <a href="https://github.com/farhanfdlhq/senja-shell/releases/latest/download/SenjaShell.exe"><b>⬇ Download untuk Windows</b></a>
-  &nbsp;·&nbsp; 1 file, 250 KB
-  &nbsp;·&nbsp; <a href="https://farhanfdlhq.github.io/senja-shell/">Situs web</a>
+  <a href="https://github.com/farhanfdlhq/senja-shell/releases/latest/download/SenjaShell.exe"><b>⬇ Download for Windows</b></a>
+  &nbsp;·&nbsp; 1 file, 270 KB
+  &nbsp;·&nbsp; <a href="https://farhanfdlhq.github.io/senja-shell/">Website</a>
 </p>
 
-![Senja Shell tema Senja kaca: menu bar, papan desktop berisi monitor sistem, sticky note, kalender dan agenda, dan dock](docs/board-senja.jpg)
+<p align="center"><b>English</b> · <a href="README.id.md">Bahasa Indonesia</a></p>
 
-## Fitur
+![Senja Shell, Senja glass theme: menu bar, desktop board with system monitor, sticky notes, calendar and agenda, and the dock](docs/board-senja.jpg)
 
-- **Menu bar**: aplikasi aktif, Wi-Fi, kecerahan, volume, baterai, jam. Scroll di ikon volume atau kecerahan untuk mengatur.
-- **Dock**: ikon membesar saat disorot, titik untuk aplikasi yang terbuka, sembunyi otomatis. Klik kanan ikon untuk menutup atau End task aplikasi yang hang.
-- **Pratinjau jendela** saat ikon dock disorot.
-- **Papan desktop**: monitor sistem, sticky note, kalender dan agenda. Dua tema: Senja kaca dan Cozy.
-- **Pengaturan**: isi dock, tampilan, widget papan, jalan saat Windows mulai.
+## Features
 
-Taskbar Windows disembunyikan selama Senja Shell berjalan dan kembali saat ditutup. Senja Shell juga membuat folder *Senja Shell* di Start menu.
+- **Menu bar**: active app, Wi-Fi, brightness, volume, battery, clock. Scroll over the volume or brightness icon to adjust.
+- **Dock**: icons magnify on hover, dots for open apps, auto-hide. Right-click an icon to close an app or End task a hung one.
+- **Window previews** when hovering a dock icon.
+- **Desktop board**: system monitor, sticky notes, calendar and agenda. Two themes: Senja glass and Cozy.
+- **Settings**: dock apps, appearance, board widgets, language, start with Windows.
+- **Two languages**: English and Indonesian, picked automatically from your Windows language or region.
 
-![Tema Cozy](docs/board-cozy.jpg)
+The Windows taskbar is hidden while Senja Shell runs and comes back when it quits. Senja Shell also adds a *Senja Shell* folder to the Start menu.
+
+![Cozy theme](docs/board-cozy.jpg)
 
 <p align="center">
-  <img src="docs/preview.jpg" width="640" alt="Pratinjau jendela saat ikon dock disorot">
+  <img src="docs/preview.jpg" width="640" alt="Window preview when hovering a dock icon">
 </p>
 
-![Pengaturan: tab Konfigurasi dan Log versi](docs/settings.png)
+![Settings: configuration and changelog tabs](docs/settings.png)
 
 ## Install
 
-1. [Download `SenjaShell.exe`](https://github.com/farhanfdlhq/senja-shell/releases/latest/download/SenjaShell.exe) dan simpan di folder tetap, misalnya `Documents\SenjaShell`.
-2. Jalankan. Bila muncul *Windows protected your PC*, klik **More info** → **Run anyway**.
+1. [Download `SenjaShell.exe`](https://github.com/farhanfdlhq/senja-shell/releases/latest/download/SenjaShell.exe) and move it to its own folder, for example `Documents\SenjaShell`. Do not run it from Downloads: other files there could be loaded with it.
+2. Run it. If *Windows protected your PC* appears, click **More info** → **Run anyway**.
 
-Untuk Windows 11 (Windows 10 versi 1903 ke atas belum diuji). Tidak ada data yang dikirim ke internet.
+Made for Windows 11 (Windows 10 version 1903 and later is untested). Senja Shell only goes online when you press *Check for updates*, and sends no personal data.
 
-**Update:** *Keluar* dari Senja Shell, ganti `SenjaShell.exe` dengan versi baru, lalu jalankan.
+**Update:** Settings → *About* → *Check for updates* (since v1.1.0). On older versions: *Quit* Senja Shell, replace `SenjaShell.exe` with the new version, then run it.
 
-## Pemakaian
+## Usage
 
-- **Pengaturan:** klik kanan logo di menu bar atau tombol Start di dock → *Pengaturan Senja Shell*.
-- **Keluar:** menu yang sama → *Keluar*.
-- **Darurat:** bila taskbar Windows tidak kembali, cari *Pulihkan Taskbar* di Start menu.
-- **Uninstall:** Pengaturan → *Tentang* → *Uninstall Senja Shell*.
+- **Settings:** right-click the logo in the menu bar or the Start button in the dock → *Senja Shell Settings*.
+- **Language:** Settings → *General* → *Language*.
+- **Quit:** same menu → *Quit*.
+- **Emergency:** if the Windows taskbar does not come back, search the Start menu for *Restore Taskbar*.
+- **Uninstall:** Settings → *About* → *Uninstall Senja Shell*.
 
-Saat idle: CPU sekitar 0,02%, RAM sekitar 20 MB.
+When idle: about 0.02% CPU and 20 MB RAM.
 
-## Batasan
+## Limitations
 
-- Hanya monitor utama.
-- Antarmuka berbahasa Indonesia.
+- Primary monitor only.
 
-## Keaslian unduhan
+## Verify your download
 
-`SenjaShell.exe` belum bertanda tangan digital. Mulai v1.0.1, exe rilis dibangun oleh GitHub Actions langsung dari kode di repo ini, disertai bukti build dari GitHub. Untuk memeriksanya:
+`SenjaShell.exe` is not digitally signed yet. Since v1.0.1, release exes are built by GitHub Actions straight from the code in this repo, with a build attestation from GitHub. To check it:
 
 ```
 gh attestation verify SenjaShell.exe -R farhanfdlhq/senja-shell
 ```
 
-## Lisensi
+## License
 
 MIT

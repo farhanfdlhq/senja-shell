@@ -122,7 +122,7 @@ namespace Senja
                 try { n = FileVersionInfo.GetVersionInfo(exe).FileDescription; } catch { }
                 if (string.IsNullOrWhiteSpace(n)) n = System.IO.Path.GetFileNameWithoutExtension(exe);
             }
-            if (string.IsNullOrWhiteSpace(n)) n = "Aplikasi";
+            if (string.IsNullOrWhiteSpace(n)) n = L.S("Aplikasi", "App");
             n = n.Trim();
             names[key] = n;
             return n;
@@ -267,7 +267,8 @@ namespace Senja
         {
             if (Aumid == null && System.IO.Path.IsPathRooted(Target) && !File.Exists(Target) && !Directory.Exists(Target))
             {
-                if (Pinned && T.Ask(Name + " tidak ditemukan di\n" + Target + "\n\nMungkin aplikasinya sudah di-uninstall atau dipindah. Lepas dari dock?")) Shell.Unpin(this);
+                if (Pinned && T.Ask(L.S(Name + " tidak ditemukan di\n" + Target + "\n\nMungkin aplikasinya sudah di-uninstall atau dipindah. Lepas dari dock?",
+                                         Name + " was not found at\n" + Target + "\n\nThe app may have been uninstalled or moved. Remove it from the dock?"))) Shell.Unpin(this);
                 return;
             }
             try
@@ -604,8 +605,8 @@ namespace Senja
         static void EndTask(DockItem it, HashSet<uint> pids)
         {
             string exe = System.IO.Path.GetFileName(it.Exe ?? "");
-            string msg = "Paksa tutup " + it.Name + "?\n\nPekerjaan yang belum disimpan akan hilang.";
-            if (new[] { "chrome.exe", "msedge.exe", "brave.exe", "vivaldi.exe", "opera.exe", "firefox.exe" }.Contains(exe.ToLowerInvariant())) msg +="\nSemua jendela dan akun " + exe + " ikut tertutup.";
+            string msg = L.S("Paksa tutup " + it.Name + "?\n\nPekerjaan yang belum disimpan akan hilang.", "Force quit " + it.Name + "?\n\nUnsaved work will be lost.");
+            if (new[] { "chrome.exe", "msedge.exe", "brave.exe", "vivaldi.exe", "opera.exe", "firefox.exe" }.Contains(exe.ToLowerInvariant())) msg += L.S("\nSemua jendela dan akun " + exe + " ikut tertutup.", "\nAll " + exe + " windows and profiles will close too.");
             if (!T.Ask(msg)) return;
             foreach (var pid in pids)
             {
@@ -614,7 +615,8 @@ namespace Senja
                 catch (Exception ex)
                 {
                     Shell.Log("End task " + exe + ": " + ex.Message);
-                    T.Info(it.Name + " tidak bisa ditutup paksa (" + ex.Message + ").\nAplikasi yang berjalan sebagai administrator hanya bisa ditutup dari Task Manager.");
+                    T.Info(L.S(it.Name + " tidak bisa ditutup paksa (" + ex.Message + ").\nAplikasi yang berjalan sebagai administrator hanya bisa ditutup dari Task Manager.",
+                            it.Name + " could not be force quit (" + ex.Message + ").\nApps running as administrator can only be closed from Task Manager."));
                 }
             }
         }
@@ -625,21 +627,21 @@ namespace Senja
             var title = T.MI(it.Name, null); title.IsEnabled = false; title.FontWeight = FontWeights.SemiBold;
             m.Items.Add(title);
             m.Items.Add(new Separator());
-            m.Items.Add(T.MI("Buka jendela baru", delegate { it.Launch(); Bounce(it); }));
-            if (it.Pinned) m.Items.Add(T.MI("Lepas dari Dock", delegate { Shell.Unpin(it); }));
-            else m.Items.Add(T.MI("Sematkan di Dock", delegate { Shell.Pin(it); }));
+            m.Items.Add(T.MI(L.S("Buka jendela baru", "New window"), delegate { it.Launch(); Bounce(it); }));
+            if (it.Pinned) m.Items.Add(T.MI(L.S("Lepas dari Dock", "Remove from Dock"), delegate { Shell.Unpin(it); }));
+            else m.Items.Add(T.MI(L.S("Sematkan di Dock", "Keep in Dock"), delegate { Shell.Pin(it); }));
             if (it.Windows.Count > 0)
             {
                 m.Items.Add(new Separator());
-                m.Items.Add(T.MI(it.Windows.Count > 1 ? "Tutup semua jendela (" + it.Windows.Count + ")" : "Tutup", delegate
+                m.Items.Add(T.MI(it.Windows.Count > 1 ? L.S("Tutup semua jendela (", "Close all windows (") + it.Windows.Count + ")" : L.S("Tutup", "Close"), delegate
                 {
                     foreach (var h in it.Windows.ToList()) N.PostMessage(h, N.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
                 }));
                 var pids = AppInfo.RealPids(it.Windows);
                 if (pids.Count > 0)
                 {
-                    if (it.Windows.Any(N.IsHungAppWindow)) title.Header = it.Name + "  (tidak merespons)";
-                    m.Items.Add(T.MI("Paksa tutup (End task)", delegate { EndTask(it, pids); }));
+                    if (it.Windows.Any(N.IsHungAppWindow)) title.Header = it.Name + L.S("  (tidak merespons)", "  (not responding)");
+                    m.Items.Add(T.MI(L.S("Paksa tutup (End task)", "Force quit (End task)"), delegate { EndTask(it, pids); }));
                 }
             }
             m.PlacementTarget = target;

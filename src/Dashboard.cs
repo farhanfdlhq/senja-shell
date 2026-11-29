@@ -147,7 +147,7 @@ namespace Senja
     /// Di bawah semua jendela, tapi bisa diklik dan diketik.
     class Dashboard : Window
     {
-        static readonly CultureInfo ID = new CultureInfo("id-ID");
+        static CultureInfo ID { get { return L.Culture; } }
         readonly Skin S = Skin.Make(Config.BoardTheme == "cozy");
         readonly BoardData data = BoardData.Load();
 
@@ -250,8 +250,8 @@ namespace Senja
         {
             var x = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(6), Background = Brushes.Transparent, Visibility = Visibility.Hidden, Cursor = Cursors.Hand,
                 Child = new TextBlock { Text = ((char)0xE711).ToString(), FontFamily = T.Icons, FontSize = 9, Foreground = S.TextDim, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
-            x.ToolTip = T.Tip("Hapus");
-            System.Windows.Automation.AutomationProperties.SetName(x, "Hapus");
+            x.ToolTip = T.Tip(L.S("Hapus", "Delete"));
+            System.Windows.Automation.AutomationProperties.SetName(x, L.S("Hapus", "Delete"));
             row.MouseEnter += delegate { x.Visibility = Visibility.Visible; };
             row.MouseLeave += delegate { x.Visibility = Visibility.Hidden; };
             T.OnClick(x, remove);
@@ -310,7 +310,7 @@ namespace Senja
             });
             stickyAdd = add;
             DockPanel.SetDock(add, Dock.Right); head.Children.Add(add);
-            head.Children.Add(Heading("catatan"));
+            head.Children.Add(Heading(L.S("catatan", "notes")));
             RenderStickies(false);
             return Card(new StackPanel { Children = { head, stickyWrap } });
         }
@@ -325,7 +325,7 @@ namespace Senja
                 var it = data.Stickies[i];
                 var tb = new TextBox { Text = it.Text, MaxLength = MaxStickyChars, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, Background = Brushes.Transparent, BorderThickness = new Thickness(0),
                     Foreground = T.B(0xFF3B2414), FontSize = S.Cozy ? 14 : 13, FontFamily = S.NoteFont, Style = null, Template = PlainTextBoxTemplate(), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
-                System.Windows.Automation.AutomationProperties.SetName(tb, "Catatan " + (i + 1));
+                System.Windows.Automation.AutomationProperties.SetName(tb, L.S("Catatan ", "Note ") + (i + 1));
                 tb.TextChanged += delegate { it.Text = tb.Text; Changed(); };
                 tb.ContextMenu = StickyMenu(tb, it);
                 var note = new Grid { Width = 150, Height = 130, Margin = new Thickness(0, 0, 12, 12), Background = S.Sticky[it.Color % S.Sticky.Length] };
@@ -338,13 +338,13 @@ namespace Senja
                 wrap.Children.Add(note);
                 last = tb;
             }
-            if (data.Stickies.Count == 0) stickyWrap.Children.Add(Small("Klik + sticky untuk menempel catatan."));
-            if (stickyAdd != null) { bool full = data.Stickies.Count >= MaxStickies; stickyAdd.Opacity = full ? 0.4 : 1; stickyAdd.ToolTip = full ? T.Tip("Maksimal " + MaxStickies + " catatan") : null; }
+            if (data.Stickies.Count == 0) stickyWrap.Children.Add(Small(L.S("Klik + sticky untuk menempel catatan.", "Click + sticky to add a note.")));
+            if (stickyAdd != null) { bool full = data.Stickies.Count >= MaxStickies; stickyAdd.Opacity = full ? 0.4 : 1; stickyAdd.ToolTip = full ? T.Tip(L.S("Maksimal " + MaxStickies + " catatan", "Up to " + MaxStickies + " notes")) : null; }
             stickyWrap.Children.Add(wrap);
             if (focusLast && last != null) Dispatcher.BeginInvoke(new Action(delegate { last.Focus(); }), DispatcherPriority.Input);
         }
 
-        static readonly string[] stickyNames = { "Kuning", "Pink", "Hijau", "Biru", "Ungu", "Oranye" };
+        static string[] stickyNames { get { return L.En ? new[] { "Yellow", "Pink", "Green", "Blue", "Purple", "Orange" } : new[] { "Kuning", "Pink", "Hijau", "Biru", "Ungu", "Oranye" }; } }
 
         /// Klik kanan sticky: edit teks, ganti warna, hapus.
         ContextMenu StickyMenu(TextBox tb, StickyItem it)
@@ -361,7 +361,7 @@ namespace Senja
                 ((MenuItem)m.Items[m.Items.Count - 1]).Header = header;
             }
             m.Items.Add(new Separator());
-            m.Items.Add(T.MI("Hapus catatan", delegate { data.Stickies.Remove(it); RenderStickies(false); Changed(); }));
+            m.Items.Add(T.MI(L.S("Hapus catatan", "Delete note"), delegate { data.Stickies.Remove(it); RenderStickies(false); Changed(); }));
             return m;
         }
 
@@ -379,8 +379,8 @@ namespace Senja
         FrameworkElement BuildCalendar()
         {
             calTitle = Heading("", 20); calTitle.TextTrimming = TextTrimming.CharacterEllipsis; calTitle.Margin = new Thickness(0, 0, 8, 0);
-            var prev = GlyphButton(0xE76B, "Bulan sebelumnya", delegate { calMonth = calMonth.AddMonths(-1); RenderCalendar(); }, 28);
-            var next = GlyphButton(0xE76C, "Bulan berikutnya", delegate { calMonth = calMonth.AddMonths(1); RenderCalendar(); }, 28);
+            var prev = GlyphButton(0xE76B, L.S("Bulan sebelumnya", "Previous month"), delegate { calMonth = calMonth.AddMonths(-1); RenderCalendar(); }, 28);
+            var next = GlyphButton(0xE76C, L.S("Bulan berikutnya", "Next month"), delegate { calMonth = calMonth.AddMonths(1); RenderCalendar(); }, 28);
             next.Margin = new Thickness(6, 0, 0, 0);
             var head = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
             DockPanel.SetDock(next, Dock.Right); DockPanel.SetDock(prev, Dock.Right);
@@ -403,7 +403,7 @@ namespace Senja
             calTitle.Text = calMonth.ToString("MMMM yyyy", ID);
             calGrid.Children.Clear();
             var names = new UniformGrid7();
-            foreach (var n in new[] { "SEN", "SEL", "RAB", "KAM", "JUM", "SAB", "MIN" })
+            foreach (var n in (L.En ? new[] { "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN" } : new[] { "SEN", "SEL", "RAB", "KAM", "JUM", "SAB", "MIN" }))
                 names.Children.Add(new TextBlock { Text = n, FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = S.TextDim, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 4) });
             calGrid.Children.Add(names);
             var days = new UniformGrid7();
@@ -451,12 +451,12 @@ namespace Senja
 
         void RenderAgenda()
         {
-            agendaHint.Text = "agenda " + DayLabel(selectedDay).ToLower() + ", mis. 09:00 rapat";
+            agendaHint.Text = L.S("agenda ", "agenda for ") + DayLabel(selectedDay).ToLower() + L.S(", mis. 09:00 rapat", ", e.g. 09:00 meeting");
             agendaList.Children.Clear();
             string from = DayKey(DateTime.Today);
             var items = data.Agenda.Where(a => string.CompareOrdinal(a.Date, from) >= 0)
                 .OrderBy(a => a.Date).ThenBy(a => a.Time ?? "").Take(8).ToList();
-            if (items.Count == 0) agendaList.Children.Add(Small("Belum ada agenda. Pilih tanggal lalu ketik di bawah."));
+            if (items.Count == 0) agendaList.Children.Add(Small(L.S("Belum ada agenda. Pilih tanggal lalu ketik di bawah.", "No agenda yet. Pick a date and type below.")));
             string lastDate = null;
             foreach (var item in items)
             {
@@ -469,7 +469,7 @@ namespace Senja
                     lastDate = it.Date;
                 }
                 var tag = new Border { Background = S.Pill, CornerRadius = new CornerRadius(4), Padding = new Thickness(6, 1, 6, 2), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock { Text = it.Time ?? "SEHARIAN", FontSize = 10, FontFamily = new FontFamily("Consolas"), FontWeight = FontWeights.Bold, Foreground = S.PillText } };
+                    Child = new TextBlock { Text = it.Time ?? L.S("SEHARIAN", "ALL DAY"), FontSize = 10, FontFamily = new FontFamily("Consolas"), FontWeight = FontWeights.Bold, Foreground = S.PillText } };
                 var row = new DockPanel { Background = Brushes.Transparent, Margin = new Thickness(0, 2, 0, 2) };
                 var x = RemoveButton(row, delegate { data.Agenda.Remove(it); RenderCalendar(); RenderAgenda(); Changed(); });
                 DockPanel.SetDock(x, Dock.Right); DockPanel.SetDock(tag, Dock.Left);
@@ -481,8 +481,8 @@ namespace Senja
 
         static string DayLabel(DateTime d)
         {
-            if (d == DateTime.Today) return "Hari ini";
-            if (d == DateTime.Today.AddDays(1)) return "Besok";
+            if (d == DateTime.Today) return L.S("Hari ini", "Today");
+            if (d == DateTime.Today.AddDays(1)) return L.S("Besok", "Tomorrow");
             return d.ToString("dddd, d MMM", ID);
         }
 

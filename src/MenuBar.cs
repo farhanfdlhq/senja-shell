@@ -16,7 +16,7 @@ namespace Senja
     class MenuBar : Window
     {
         public const double BarH = 28;
-        static readonly CultureInfo ID = new CultureInfo("id-ID");
+        static CultureInfo ID { get { return L.Culture; } }
         static string G(int code) { return ((char)code).ToString(); }
 
         IntPtr hwnd;
@@ -61,7 +61,7 @@ namespace Senja
 
             // ---- kanan (urutan dari paling kanan) ----
             clock = T.Text("", 13, FontWeights.SemiBold, T.TextMain);
-            var clockItem = T.Item(clock, delegate { N.PressKeys(N.VK_LWIN, N.VK_N); }, "Notifikasi & kalender");
+            var clockItem = T.Item(clock, delegate { N.PressKeys(N.VK_LWIN, N.VK_N); }, L.S("Notifikasi & kalender", "Notifications & calendar"));
             DockPanel.SetDock(clockItem, Dock.Right); dock.Children.Add(clockItem);
 
             // baterai
@@ -74,7 +74,7 @@ namespace Senja
             shell.Children.Add(new Border { Width = 2, Height = 4, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 0.5, 0), Background = T.B(0xB0FFFFFF), CornerRadius = new CornerRadius(0, 1, 1, 0) });
             batPct = T.Text("", 13, FontWeights.SemiBold, T.TextMain); batPct.Margin = new Thickness(6, 0, 0, 0);
             batStack.Children.Add(charging); batStack.Children.Add(shell); batStack.Children.Add(batPct);
-            batItem = T.Item(batStack, QuickSettings, "Baterai");
+            batItem = T.Item(batStack, QuickSettings, L.S("Baterai", "Battery"));
             DockPanel.SetDock(batItem, Dock.Right); dock.Children.Add(batItem);
 
             // volume
@@ -86,7 +86,7 @@ namespace Senja
             DockPanel.SetDock(volItem, Dock.Right); dock.Children.Add(volItem);
 
             // kecerahan (layar laptop)
-            briItem = T.Item(T.Glyph(G(0xE706), 14, T.TextMain), QuickSettings, "Kecerahan");
+            briItem = T.Item(T.Glyph(G(0xE706), 14, T.TextMain), QuickSettings, L.S("Kecerahan", "Brightness"));
             briItem.Visibility = Visibility.Collapsed;
             briItem.MouseEnter += delegate { ReadBrightness(); };
             briItem.MouseWheel += delegate(object s, MouseWheelEventArgs e)
@@ -108,7 +108,7 @@ namespace Senja
             DockPanel.SetDock(netItem, Dock.Right); dock.Children.Add(netItem);
 
             // ikon tray tersembunyi (membuka taskbar asli sebentar)
-            var trayItem = T.Item(T.Glyph(G(0xE70E), 11, T.TextDim), delegate { Shell.RevealTaskbar(); }, "Ikon tray (aplikasi background)");
+            var trayItem = T.Item(T.Glyph(G(0xE70E), 11, T.TextDim), delegate { Shell.RevealTaskbar(); }, L.S("Ikon tray (aplikasi background)", "Tray icons (background apps)"));
             DockPanel.SetDock(trayItem, Dock.Right); dock.Children.Add(trayItem);
 
             Content = root;
@@ -164,15 +164,15 @@ namespace Senja
             batFill.Width = Math.Max(1.5, 18.0 * b / 100.0);
             batFill.Background = (b <= 15 && !ch) ? T.B(0xFFFF6B6B) : T.TextMain;
             charging.Visibility = ch ? Visibility.Visible : Visibility.Collapsed;
-            SetTip(batItem, "Baterai " + b + "%" + (ch ? " - sedang dicas" : ""));
+            SetTip(batItem, L.S("Baterai ", "Battery ") + b + "%" + (ch ? L.S(" - sedang dicas", " - charging") : ""));
         }
 
         void UpdateAudio()
         {
             bool muted; int v = Audio.Level(out muted);
-            if (v < 0) { volIcon.Text = G(0xE74F); SetTip(volItem, "Tidak ada perangkat audio"); return; }
+            if (v < 0) { volIcon.Text = G(0xE74F); SetTip(volItem, L.S("Tidak ada perangkat audio", "No audio device")); return; }
             volIcon.Text = muted ? G(0xE74F) : v == 0 ? G(0xE992) : v < 34 ? G(0xE993) : v < 67 ? G(0xE994) : G(0xE995);
-            SetTip(volItem, muted ? "Volume: mute (klik kanan untuk unmute)" : "Volume " + v + "%  -  scroll untuk mengatur, klik kanan untuk mute");
+            SetTip(volItem, muted ? L.S("Volume: mute (klik kanan untuk unmute)", "Volume: muted (right-click to unmute)") : "Volume " + v + L.S("%  -  scroll untuk mengatur, klik kanan untuk mute", "%  -  scroll to adjust, right-click to mute"));
         }
 
         /// Dibaca saat ikon disorot (bisa saja diubah lewat tombol Fn), di belakang karena WMI lambat.
@@ -191,7 +191,7 @@ namespace Senja
 
         void ShowBrightness()
         {
-            SetTip(briItem, "Kecerahan " + bri + "%  -  scroll untuk mengatur");
+            SetTip(briItem, L.S("Kecerahan ", "Brightness ") + bri + L.S("%  -  scroll untuk mengatur", "%  -  scroll to adjust"));
         }
 
         /// Isi tooltip diganti di tempat, sehingga angkanya ikut berubah saat tooltip sedang tampil.
@@ -218,7 +218,7 @@ namespace Senja
             int n = Stats.Network();
             netIcon.Text = n == 1 ? G(0xE839) : G(0xE701);
             netIcon.Foreground = n == 0 ? T.TextDim : T.TextMain;
-            SetTip(netItem, n == 2 ? "Wi-Fi tersambung" : n == 1 ? "Ethernet tersambung" : "Tidak tersambung");
+            SetTip(netItem, n == 2 ? L.S("Wi-Fi tersambung", "Wi-Fi connected") : n == 1 ? L.S("Ethernet tersambung", "Ethernet connected") : L.S("Tidak tersambung", "Not connected"));
         }
 
         void OnForeground(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time)

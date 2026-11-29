@@ -1,21 +1,24 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Senja Shell</title>
-<meta name="description" content="Menu bar, dock, dan papan desktop bergaya macOS untuk Windows. Satu file 250 KB, gratis dan open source.">
+<meta name="description" content="A macOS-style menu bar, dock, and desktop board for Windows. One 270 KB file, free and open source.">
 <meta name="theme-color" content="#0d0a22">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Senja Shell">
-<meta property="og:description" content="Menu bar, dock, dan papan desktop bergaya macOS untuk Windows.">
+<meta property="og:description" content="A macOS-style menu bar, dock, and desktop board for Windows.">
 <meta property="og:image" content="https://raw.githubusercontent.com/farhanfdlhq/senja-shell/main/docs/board-senja.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="https://farhanfdlhq.github.io/senja-shell/">
+<link rel="alternate" hreflang="id" href="https://farhanfdlhq.github.io/senja-shell/id/">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon.png">
 <link rel="stylesheet" href="style.css">
+<script src="lang.js"></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -23,78 +26,79 @@
 <header class="nav wrap">
   <a class="brand" href="#"><img src="img/icon.svg" width="28" height="28" alt="">Senja Shell</a>
   <nav>
-    <a href="#fitur">Fitur</a>
+    <a href="#features">Features</a>
     <a href="#install">Install</a>
     <a href="https://github.com/farhanfdlhq/senja-shell" rel="noopener">GitHub</a>
+    <a class="lang" href="id/" hreflang="id" data-lang="id">ID</a>
   </nav>
 </header>
 
 <main>
   <section class="hero wrap">
-    <p class="eyebrow">Gratis · open source · Windows 11</p>
-    <h1>Menu bar, dock, dan papan desktop untuk Windows.</h1>
-    <p class="lead">Senja Shell mengganti taskbar dengan menu bar dan dock bergaya macOS, plus papan desktop berisi monitor sistem, sticky note, dan kalender.</p>
+    <p class="eyebrow">Free · open source · Windows 11</p>
+    <h1>A menu bar, dock, and desktop board for Windows.</h1>
+    <p class="lead">Senja Shell replaces the taskbar with a macOS-style menu bar and dock, plus a desktop board with a system monitor, sticky notes, and a calendar.</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/farhanfdlhq/senja-shell/releases/latest/download/SenjaShell.exe">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Download untuk Windows
+        Download for Windows
       </a>
-      <a class="btn ghost" href="https://github.com/farhanfdlhq/senja-shell" rel="noopener">Lihat kode</a>
+      <a class="btn ghost" href="https://github.com/farhanfdlhq/senja-shell" rel="noopener">View code</a>
     </div>
-    <p class="fine">SenjaShell.exe · 250 KB · tanpa installer</p>
+    <p class="fine">SenjaShell.exe · 270 KB · no installer</p>
   </section>
 
-  <section class="shot wrap" aria-label="Tampilan Senja Shell">
-    <div class="themes" role="group" aria-label="Tema papan desktop">
-      <button type="button" data-theme="senja" aria-pressed="true">Senja kaca</button>
+  <section class="shot wrap" aria-label="Senja Shell screenshots">
+    <div class="themes" role="group" aria-label="Desktop board theme">
+      <button type="button" data-theme="senja" aria-pressed="true">Senja glass</button>
       <button type="button" data-theme="cozy" aria-pressed="false">Cozy</button>
     </div>
     <div class="screen">
       <img class="on" data-theme="senja" src="img/board-senja.jpg" width="1600" height="900" fetchpriority="high"
-           alt="Tema Senja kaca: menu bar, papan desktop berisi monitor sistem, sticky note, kalender dan agenda, dan dock">
+           alt="Senja glass theme: menu bar, desktop board with system monitor, sticky notes, calendar and agenda, and the dock">
       <img data-theme="cozy" src="img/board-cozy.jpg" width="1600" height="900" loading="lazy"
-           alt="Tema Cozy: papan desktop berwarna oranye dengan sticky note tulisan tangan">
+           alt="Cozy theme: orange desktop board with handwritten sticky notes">
     </div>
   </section>
 
-  <section class="stats wrap" aria-label="Ukuran dan pemakaian sumber daya">
-    <div><b>250 KB</b><span>satu file exe</span></div>
-    <div><b>±0,02%</b><span>CPU saat idle</span></div>
-    <div><b>±20 MB</b><span>RAM saat idle</span></div>
-    <div><b>0</b><span>data dikirim ke internet</span></div>
+  <section class="stats wrap" aria-label="Size and resource use">
+    <div><b>270 KB</b><span>one exe file</span></div>
+    <div><b>~0.02%</b><span>CPU when idle</span></div>
+    <div><b>~20 MB</b><span>RAM when idle</span></div>
+    <div><b>0</b><span>tracking or telemetry</span></div>
   </section>
 
-  <section id="fitur" class="wrap">
-    <h2>Fitur</h2>
+  <section id="features" class="wrap">
+    <h2>Features</h2>
 
     <div class="row">
       <div class="text">
         <h3>Dock</h3>
-        <p>Ikon membesar saat disorot, titik menandai aplikasi yang terbuka, dan dock sembunyi otomatis saat tertutup jendela. Sorot ikon untuk melihat pratinjau jendelanya. Klik kanan untuk menutup atau End task aplikasi yang hang.</p>
+        <p>Icons magnify on hover, dots mark open apps, and the dock hides when a window covers it. Hover an icon to preview its windows. Right-click to close an app or End task one that hangs.</p>
       </div>
-      <img src="img/preview.jpg" width="860" height="410" loading="lazy" alt="Pratinjau jendela muncul di atas ikon dock yang disorot">
+      <img src="img/preview.jpg" width="860" height="410" loading="lazy" alt="Window preview above a hovered dock icon">
     </div>
 
     <div class="row flip">
       <div class="text">
-        <h3>Pengaturan</h3>
-        <p>Atur isi dock, tema, widget papan, dan jalan otomatis saat Windows mulai. Tab Log versi mencatat perubahan setiap rilis.</p>
+        <h3>Settings</h3>
+        <p>Choose dock apps, theme, board widgets, language (English or Indonesian), and whether to start with Windows. The changelog tab lists what changed in each release.</p>
       </div>
-      <img src="img/settings.png" width="1424" height="950" loading="lazy" alt="Jendela Pengaturan Senja Shell: tab Konfigurasi dan Log versi">
+      <img src="img/settings.png" width="1424" height="950" loading="lazy" alt="Senja Shell Settings window: configuration and changelog tabs">
     </div>
 
     <div class="cards">
       <article>
         <h3>Menu bar</h3>
-        <p>Nama aplikasi aktif di kiri. Wi-Fi, kecerahan, volume, baterai, dan jam di kanan. Scroll di ikon volume atau kecerahan untuk mengatur.</p>
+        <p>The active app on the left. Wi-Fi, brightness, volume, battery, and clock on the right. Scroll over the volume or brightness icon to adjust.</p>
       </article>
       <article>
-        <h3>Papan desktop</h3>
-        <p>Monitor CPU, RAM, baterai, dan SSD, sticky note, kalender, dan agenda. Nyalakan hanya widget yang kamu perlukan.</p>
+        <h3>Desktop board</h3>
+        <p>CPU, RAM, battery, and SSD monitor, sticky notes, calendar, and agenda. Turn on only the widgets you need.</p>
       </article>
       <article>
-        <h3>Taskbar tetap aman</h3>
-        <p>Taskbar Windows disembunyikan selama Senja Shell berjalan dan kembali saat ditutup. Bila tidak kembali, buka <i>Pulihkan Taskbar</i> dari Start menu.</p>
+        <h3>Your taskbar stays safe</h3>
+        <p>The Windows taskbar is hidden while Senja Shell runs and comes back when it quits. If it does not, open <i>Restore Taskbar</i> from the Start menu.</p>
       </article>
     </div>
   </section>
@@ -103,40 +107,40 @@
     <h2>Install</h2>
     <div class="install">
     <ol class="steps">
-      <li><a href="https://github.com/farhanfdlhq/senja-shell/releases/latest/download/SenjaShell.exe">Download <code>SenjaShell.exe</code></a> dan simpan di folder tetap, misalnya <code>Documents\SenjaShell</code>.</li>
-      <li>Jalankan. Bila muncul <i>Windows protected your PC</i>, klik <b>More info</b> lalu <b>Run anyway</b>. Peringatan ini muncul karena exe belum bertanda tangan digital.</li>
-      <li>Klik kanan logo di menu bar, pilih <i>Pengaturan Senja Shell</i>.</li>
+      <li><a href="https://github.com/farhanfdlhq/senja-shell/releases/latest/download/SenjaShell.exe">Download <code>SenjaShell.exe</code></a> and move it to its own folder, for example <code>Documents\SenjaShell</code>. Do not run it from Downloads: other files there could be loaded with it.</li>
+      <li>Run it. If <i>Windows protected your PC</i> appears, click <b>More info</b>, then <b>Run anyway</b>. This warning shows because the exe is not digitally signed yet.</li>
+      <li>Right-click the logo in the menu bar and choose <i>Senja Shell Settings</i>.</li>
     </ol>
 
     <dl class="notes">
-      <div><dt>Update</dt><dd><i>Keluar</i> dari Senja Shell, ganti <code>SenjaShell.exe</code> dengan versi baru, lalu jalankan.</dd></div>
-      <div><dt>Uninstall</dt><dd>Pengaturan → <i>Tentang</i> → <i>Uninstall Senja Shell</i>.</dd></div>
-      <div><dt>Batasan</dt><dd>Hanya monitor utama. Antarmuka berbahasa Indonesia. Windows 10 versi 1903 ke atas belum diuji.</dd></div>
+      <div><dt>Update</dt><dd>Settings → <i>About</i> → <i>Check for updates</i>. The download is used only if it matches the GitHub release.</dd></div>
+      <div><dt>Uninstall</dt><dd>Settings → <i>About</i> → <i>Uninstall Senja Shell</i>.</dd></div>
+      <div><dt>Limitations</dt><dd>Primary monitor only. Windows 10 version 1903 and later is untested.</dd></div>
     </dl>
     </div>
   </section>
 
-  <section id="keaslian" class="wrap">
-    <h2>Keaslian unduhan</h2>
-    <p class="narrow">Exe rilis dibangun oleh GitHub Actions langsung dari kode di repo, disertai bukti build dari GitHub. Periksa file yang kamu unduh dengan <a href="https://cli.github.com" rel="noopener">GitHub CLI</a>:</p>
+  <section id="verify" class="wrap">
+    <h2>Verify your download</h2>
+    <p class="narrow">Release exes are built by GitHub Actions straight from the code in the repo, with a build attestation from GitHub. Check the file you downloaded with the <a href="https://cli.github.com" rel="noopener">GitHub CLI</a>:</p>
     <div class="cmd">
       <code id="cmd">gh attestation verify SenjaShell.exe -R farhanfdlhq/senja-shell</code>
-      <button type="button" class="copy" data-copy="cmd">Salin</button>
+      <button type="button" class="copy" data-copy="cmd" data-done="Copied">Copy</button>
     </div>
   </section>
 
   <section class="final wrap">
     <img src="img/icon.svg" width="64" height="64" alt="">
-    <h2>Coba Senja Shell</h2>
-    <a class="btn primary" href="https://github.com/farhanfdlhq/senja-shell/releases/latest/download/SenjaShell.exe">Download untuk Windows</a>
+    <h2>Try Senja Shell</h2>
+    <a class="btn primary" href="https://github.com/farhanfdlhq/senja-shell/releases/latest/download/SenjaShell.exe">Download for Windows</a>
   </section>
 </main>
 
 <footer class="wrap">
-  <span>Lisensi MIT</span>
+  <span>MIT License</span>
   <a href="https://github.com/farhanfdlhq/senja-shell" rel="noopener">GitHub</a>
-  <a href="https://github.com/farhanfdlhq/senja-shell/releases" rel="noopener">Semua rilis</a>
-  <a href="https://github.com/farhanfdlhq/senja-shell/issues" rel="noopener">Laporkan masalah</a>
+  <a href="https://github.com/farhanfdlhq/senja-shell/releases" rel="noopener">All releases</a>
+  <a href="https://github.com/farhanfdlhq/senja-shell/issues" rel="noopener">Report an issue</a>
 </footer>
 
 </body>

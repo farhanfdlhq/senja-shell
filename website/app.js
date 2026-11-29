@@ -9,11 +9,12 @@ document.querySelectorAll('.themes button').forEach(function (btn) {
 
 // Salin perintah verifikasi.
 document.querySelectorAll('.copy').forEach(function (btn) {
+  var label = btn.textContent;
   btn.addEventListener('click', function () {
     var text = document.getElementById(btn.dataset.copy).textContent;
     navigator.clipboard.writeText(text).then(function () {
-      btn.textContent = 'Tersalin';
-      setTimeout(function () { btn.textContent = 'Salin'; }, 1500);
+      btn.textContent = btn.dataset.done;
+      setTimeout(function () { btn.textContent = label; }, 1500);
     });
   });
 });
