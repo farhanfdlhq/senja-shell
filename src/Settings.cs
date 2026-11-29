@@ -19,6 +19,9 @@ namespace Senja
     {
         public static double IconSize = 48;
         public static bool Magnify = true, DockAutoHide = true, Dashboard = true;
+        public static string BoardTheme = "senja";
+        public static readonly string[] AllWidgets = { "clock", "system", "todo", "sticky", "apps", "calendar", "focus", "progress", "journal", "files" };
+        public static HashSet<string> Widgets = new HashSet<string>(AllWidgets);
 
         public static string SettingsFile { get { return Path.Combine(Shell.Dir, "settings.txt"); } }
 
@@ -39,13 +42,16 @@ namespace Senja
                 else if (k == "magnify" && bool.TryParse(v, out b)) Magnify = b;
                 else if (k == "dockAutoHide" && bool.TryParse(v, out b)) DockAutoHide = b;
                 else if (k == "dashboard" && bool.TryParse(v, out b)) Dashboard = b;
+                else if (k == "boardTheme" && (v == "senja" || v == "cozy")) BoardTheme = v;
+                else if (k == "widgets") Widgets = new HashSet<string>(v.Split(',').Select(x => x.Trim()).Where(x => AllWidgets.Contains(x)));
             }
         }
 
         public static string Serialize()
         {
             return "iconSize=" + IconSize.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\r\nmagnify=" + Magnify +
-                   "\r\ndockAutoHide=" + DockAutoHide + "\r\ndashboard=" + Dashboard + "\r\n";
+                   "\r\ndockAutoHide=" + DockAutoHide + "\r\ndashboard=" + Dashboard + "\r\nboardTheme=" + BoardTheme +
+                   "\r\nwidgets=" + string.Join(",", AllWidgets.Where(Widgets.Contains)) + "\r\n";
         }
     }
 
@@ -122,6 +128,8 @@ namespace Senja
         TextBox search;
         ComboBox size;
         CheckBox magnify, autoHide, dashboard, autostart;
+        ComboBox boardTheme;
+        readonly List<CheckBox> widgetChecks = new List<CheckBox>();
         List<KeyValuePair<string, string>> apps;
 
         public SettingsWindow()
@@ -179,8 +187,27 @@ namespace Senja
             body.Children.Add(size);
             magnify = Check("Ikon membesar saat disorot", Config.Magnify);
             autoHide = Check("Sembunyikan dock saat tertutup jendela", Config.DockAutoHide);
-            dashboard = Check("Tampilkan dashboard di desktop", Config.Dashboard);
-            body.Children.Add(magnify); body.Children.Add(autoHide); body.Children.Add(dashboard);
+            body.Children.Add(magnify); body.Children.Add(autoHide);
+
+            body.Children.Add(Heading("Papan desktop"));
+            dashboard = Check("Tampilkan papan di desktop", Config.Dashboard);
+            body.Children.Add(dashboard);
+            boardTheme = new ComboBox { Width = 180, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 8) };
+            boardTheme.Items.Add("Senja kaca"); boardTheme.Items.Add("Cozy");
+            boardTheme.SelectedIndex = Config.BoardTheme == "cozy" ? 1 : 0;
+            var themeHint = Hint("Tema papan"); themeHint.Margin = new Thickness(0, 10, 0, 4);
+            body.Children.Add(themeHint);
+            body.Children.Add(boardTheme);
+            body.Children.Add(Hint("Widget yang ditampilkan"));
+            var names = new Dictionary<string, string> { { "clock", "Jam & tanggal" }, { "system", "Monitor sistem" }, { "todo", "To-do" }, { "sticky", "Sticky note" },
+                { "apps", "Pintasan aplikasi" }, { "calendar", "Kalender & agenda" }, { "focus", "Timer fokus" }, { "progress", "Progres harian" }, { "journal", "Jurnal" }, { "files", "Panel file desktop" } };
+            var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
+            foreach (var w in Config.AllWidgets)
+            {
+                var cb = Check(names[w], Config.Widgets.Contains(w));
+                cb.Tag = w; widgetChecks.Add(cb); grid.Children.Add(cb);
+            }
+            body.Children.Add(grid);
 
             body.Children.Add(Heading("Umum"));
             autostart = Check("Jalankan Senja Shell saat Windows mulai", Autostart.Enabled);
@@ -329,6 +356,8 @@ namespace Senja
                 Config.Magnify = magnify.IsChecked == true;
                 Config.DockAutoHide = autoHide.IsChecked == true;
                 Config.Dashboard = dashboard.IsChecked == true;
+                Config.BoardTheme = boardTheme.SelectedIndex == 1 ? "cozy" : "senja";
+                Config.Widgets = new HashSet<string>(widgetChecks.Where(c => c.IsChecked == true).Select(c => (string)c.Tag));
                 Shell.Pins = pins;
                 Shell.SavePins();
                 File.WriteAllText(Config.SettingsFile, Config.Serialize());
@@ -395,6 +424,22 @@ namespace Senja
     /// Gaya kontrol bawaan WPF (scrollbar, checkbox, dropdown, kotak teks) agar sewarna tema Senja.
     static class Theme
     {
+        /// Varian tema untuk papan cozy: warna kertas dan cokelat menggantikan warna gelap.
+        public static string CozyXaml
+        {
+            get
+            {
+                var map = new[,] {
+                    { "#F5FFFFFF", "#FF3B2414" }, { "#14FFFFFF", "#FFFFFFFF" }, { "#66FFFFFF", "#994A2F17" }, { "#B0FFFFFF", "#FF4A2F17" },
+                    { "#FF221E40", "#FFFFFFFF" }, { "#33FFFFFF", "#664A2F17" }, { "#40FFFFFF", "#554A2F17" }, { "#80FFFFFF", "#884A2F17" },
+                    { "#A0FFFFFF", "#AA4A2F17" }, { "#CCFFFFFF", "#CC3B2414" }, { "#FF7046EE", "#FFD9553B" }, { "#FFE06BC2", "#FFF08A5D" },
+                    { "#FFFFAAD7", "#FFD9553B" }, { "#24FFFFFF", "#22D9553B" }, { "#557046EE", "#44D9553B" } };
+                string s = Xaml;
+                for (int i = 0; i < map.GetLength(0); i++) s = s.Replace(map[i, 0], map[i, 1]);
+                return s;
+            }
+        }
+
         public const string Xaml = @"
 <ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
   <LinearGradientBrush x:Key='Accent' StartPoint='0,0' EndPoint='1,1'>
@@ -552,6 +597,20 @@ namespace Senja
                 Check(System.Windows.Markup.XamlReader.Parse(Theme.Xaml) is ResourceDictionary, "XAML tema valid");
                 Check(AppInfo.ProfileOf("chrome.exe --profile-directory=\"Profile 13\"") == "Profile 13", "profil Chrome terbaca");
                 Check(AppInfo.ProfileOf("chrome.exe --profile-directory=Default\" --load-extension=C:\\x") == null, "profil berisi kutip ditolak");
+                Check(System.Windows.Markup.XamlReader.Parse(Theme.CozyXaml) is ResourceDictionary, "XAML tema cozy valid");
+                Config.Parse("boardTheme=cozy\nwidgets=todo, focus,ngawur");
+                Check(Config.BoardTheme == "cozy" && Config.Widgets.SetEquals(new[] { "todo", "focus" }), "tema & widget papan");
+                var bd = new BoardData().Fix();
+                bd.Todos.Add(new TodoItem { Text = "uji \"kutip\" & emoji", Done = true, DoneDate = "2026-11-29" });
+                bd.Journal["2026-11-29"] = "baris1\nbaris2";
+                bd.FocusSessions["2026-11-29"] = 3;
+                var back = BoardData.Deserialize(BoardData.Serialize(bd));
+                Check(back.Todos[0].Text == bd.Todos[0].Text && back.Todos[0].Done && back.Journal["2026-11-29"] == "baris1\nbaris2" && back.FocusSessions["2026-11-29"] == 3 && back.Stickies != null, "data papan simpan-baca");
+                Check(BoardData.Deserialize("{}").Agenda != null, "data papan lama tanpa field baru");
+                var ag = Dashboard.ParseAgenda(new DateTime(2026, 11, 30), "9.05 rapat tim");
+                Check(ag.Time == "09:05" && ag.Text == "rapat tim" && ag.Date == "2026-11-30", "agenda dengan jam");
+                Check(Dashboard.ParseAgenda(new DateTime(2026, 11, 30), "seminar AI").Time == null, "agenda seharian");
+                Check(Dashboard.MondayOffset(new DateTime(2026, 11, 1)) == 6 && Dashboard.MondayOffset(new DateTime(2026, 12, 1)) == 1, "kalender mulai Senin");
                 Check(!AppInfo.IsSafeArg("App!Id\" /e,C:\\") && AppInfo.IsSafeArg("Claude_pzs8sxrjxfjjc!Claude"), "AppID tidak aman ditolak");
                 Shell.Log("self-test lulus");
                 return 0;

@@ -179,7 +179,7 @@ namespace Senja
             {
                 if (h == IntPtr.Zero) return;
                 uint pid; N.GetWindowThreadProcessId(h, out pid);
-                if (pid == (uint)Process.GetCurrentProcess().Id) return;
+                if (pid == (uint)Process.GetCurrentProcess().Id) { if (N.TitleOf(h) == "Senja Dashboard") appName.Text = "Desktop"; return; }
                 string cls = N.ClassOf(h);
                 if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd") { appName.Text = "Desktop"; return; }
                 if (cls == "Windows.UI.Core.CoreWindow" || cls == "XamlExplorerHostIslandWindow" || cls == "ForegroundStaging") return; // Start/Quick Settings

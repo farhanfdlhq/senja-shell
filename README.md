@@ -8,15 +8,15 @@
 
 ![Desktop dengan Senja Shell: menu bar di atas, dashboard di kiri, dock di bawah](docs/desktop.jpg)
 
-> Versi 0.1.0 (beta). Baru diuji di Windows 11 25H2, satu monitor, skala 125%. Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
+> Versi 0.2.0 (beta). Baru diuji di Windows 11 25H2, satu monitor, skala 125%. Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
 
 ## Isi
 
 - **Menu bar** di atas layar: nama aplikasi aktif, Wi-Fi, volume, baterai, jam. Memesan ruang layar seperti taskbar, jadi jendela yang dimaksimalkan tidak menutupinya.
 - **Dock** di bawah: ikon membesar saat disorot, titik untuk aplikasi yang terbuka, sembunyi otomatis saat tertutup jendela. Tiap akun Chrome/Edge punya ikon sendiri.
 - **Pratinjau jendela** saat ikon dock disorot, seperti taskbar Windows. Klik untuk membuka, × untuk menutup.
-- **Dashboard** di desktop: jam, CPU, RAM, baterai, SSD, pintasan aplikasi. Muncul seketika saat `Win + D`.
-- **Pengaturan**: atur isi dan urutan dock, ukuran ikon, efek membesar, sembunyi otomatis, dashboard, dan jalan saat Windows mulai.
+- **Papan desktop** layar penuh: to-do, sticky note, kalender dan agenda, timer fokus, progres harian, jurnal, panel file desktop, jam, monitor sistem, pintasan. Dua tema (Senja kaca dan Cozy), tiap widget bisa dimatikan. Bisa diketik, tapi tetap di belakang jendela aplikasi. Muncul seketika saat `Win + D`.
+- **Pengaturan**: atur isi dan urutan dock, ukuran ikon, efek membesar, sembunyi otomatis, tema dan widget papan, dan jalan saat Windows mulai.
 
 <p align="center">
   <img src="docs/preview.jpg" width="560" alt="Pratinjau jendela saat ikon dock disorot">
@@ -27,7 +27,7 @@ Taskbar Windows disembunyikan selama Senja Shell berjalan dan muncul lagi saat p
 
 ## Pemakaian sumber daya
 
-Saat idle: CPU sekitar 0,05%, RAM sekitar 15–45 MB. Program hanya bekerja saat Windows memberi tahu ada perubahan (jendela dibuka/ditutup, fokus pindah, volume berubah), tidak memeriksa terus-menerus.
+Saat idle: CPU di bawah 0,1% selama papan tertutup jendela, sekitar 0,6% saat papan terlihat; RAM sekitar 40–50 MB. Program hanya bekerja saat Windows memberi tahu ada perubahan (jendela dibuka/ditutup, fokus pindah, volume berubah), tidak memeriksa terus-menerus.
 
 ## Build
 
