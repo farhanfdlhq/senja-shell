@@ -216,7 +216,6 @@ namespace Senja
                 Thread.Sleep(150);
                 LoadPins();
                 if (Dock != null) Dock.Refresh();
-                if (Dash != null) Dash.BuildApps();
             }
             catch (Exception ex) { Log("Reload pins: " + ex.Message); }
         }

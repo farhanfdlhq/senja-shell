@@ -20,7 +20,7 @@ namespace Senja
         public static double IconSize = 48;
         public static bool Magnify = true, DockAutoHide = true, Dashboard = true;
         public static string BoardTheme = "senja";
-        public static readonly string[] AllWidgets = { "clock", "system", "todo", "sticky", "apps", "calendar", "focus", "progress", "journal", "files" };
+        public static readonly string[] AllWidgets = { "system", "sticky", "calendar" };
         public static HashSet<string> Widgets = new HashSet<string>(AllWidgets);
 
         public static string SettingsFile { get { return Path.Combine(Shell.Dir, "settings.txt"); } }
@@ -199,8 +199,7 @@ namespace Senja
             body.Children.Add(themeHint);
             body.Children.Add(boardTheme);
             body.Children.Add(Hint("Widget yang ditampilkan"));
-            var names = new Dictionary<string, string> { { "clock", "Jam & tanggal" }, { "system", "Monitor sistem" }, { "todo", "To-do" }, { "sticky", "Sticky note" },
-                { "apps", "Pintasan aplikasi" }, { "calendar", "Kalender & agenda" }, { "focus", "Timer fokus" }, { "progress", "Progres harian" }, { "journal", "Jurnal" }, { "files", "Panel file desktop" } };
+            var names = new Dictionary<string, string> { { "system", "Monitor sistem" }, { "sticky", "Sticky note" }, { "calendar", "Kalender & agenda" } };
             var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
             foreach (var w in Config.AllWidgets)
             {
@@ -640,19 +639,22 @@ namespace Senja
                 Check(System.Windows.Markup.XamlReader.Parse(Theme.CozyXaml) is ResourceDictionary, "XAML tema cozy valid");
                 var cl = SettingsWindow.ChangelogText();
                 Check(cl != null && cl.Contains("## [" + Shell.Version + "]"), "CHANGELOG memuat versi " + Shell.Version);
-                Config.Parse("boardTheme=cozy\nwidgets=todo, focus,ngawur");
-                Check(Config.BoardTheme == "cozy" && Config.Widgets.SetEquals(new[] { "todo", "focus" }), "tema & widget papan");
+                Config.Parse("boardTheme=cozy\nwidgets=sticky, calendar,todo,ngawur");
+                Check(Config.BoardTheme == "cozy" && Config.Widgets.SetEquals(new[] { "sticky", "calendar" }), "tema & widget papan");
                 var bd = new BoardData().Fix();
-                bd.Todos.Add(new TodoItem { Text = "uji \"kutip\" & emoji", Done = true, DoneDate = "2026-11-29" });
+                bd.Stickies.Add(new StickyItem { Text = "uji \"kutip\" & emoji", Color = 2 });
                 bd.Journal["2026-11-29"] = "baris1\nbaris2";
                 bd.FocusSessions["2026-11-29"] = 3;
                 var back = BoardData.Deserialize(BoardData.Serialize(bd));
-                Check(back.Todos[0].Text == bd.Todos[0].Text && back.Todos[0].Done && back.Journal["2026-11-29"] == "baris1\nbaris2" && back.FocusSessions["2026-11-29"] == 3 && back.Stickies != null, "data papan simpan-baca");
+                Check(back.Stickies[0].Text == bd.Stickies[0].Text && back.Stickies[0].Color == 2 && back.Journal["2026-11-29"] == "baris1\nbaris2" && back.FocusSessions["2026-11-29"] == 3 && back.Agenda != null, "data papan simpan-baca");
                 Check(BoardData.Deserialize("{}").Agenda != null, "data papan lama tanpa field baru");
                 var ag = Dashboard.ParseAgenda(new DateTime(2026, 11, 30), "9.05 rapat tim");
                 Check(ag.Time == "09:05" && ag.Text == "rapat tim" && ag.Date == "2026-11-30", "agenda dengan jam");
                 Check(Dashboard.ParseAgenda(new DateTime(2026, 11, 30), "seminar AI").Time == null, "agenda seharian");
                 Check(Dashboard.MondayOffset(new DateTime(2026, 11, 1)) == 6 && Dashboard.MondayOffset(new DateTime(2026, 12, 1)) == 1, "kalender mulai Senin");
+                Check(!AppInfo.IsKillable(@"C:\Windows\explorer.exe", 1234) && !AppInfo.IsKillable(@"C:\Windows\System32\ApplicationFrameHost.exe", 1234)
+                      && !AppInfo.IsKillable(@"C:\x\SenjaShell.exe", (uint)Process.GetCurrentProcess().Id) && !AppInfo.IsKillable(@"C:\x\a.exe", 4)
+                      && AppInfo.IsKillable(@"C:\Program Files\Google\Chrome\Application\chrome.exe", 1234), "End task tidak bisa menyentuh shell/sistem");
                 Check(!AppInfo.IsSafeArg("App!Id\" /e,C:\\") && AppInfo.IsSafeArg("Claude_pzs8sxrjxfjjc!Claude"), "AppID tidak aman ditolak");
                 Shell.Log("self-test lulus");
                 return 0;

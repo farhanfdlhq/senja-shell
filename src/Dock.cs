@@ -134,6 +134,33 @@ namespace Senja
             return NameFor(w.Exe, w.Aumid);
         }
 
+        /// Proses yang benar-benar memiliki jendela-jendela ini, untuk End task.
+        /// Aplikasi Store: proses di balik ApplicationFrameHost (bingkainya dipakai bersama semua aplikasi Store).
+        public static HashSet<uint> RealPids(IEnumerable<IntPtr> windows)
+        {
+            var set = new HashSet<uint>();
+            foreach (var h in windows)
+            {
+                uint pid; N.GetWindowThreadProcessId(h, out pid);
+                if (N.ProcessPath(pid).EndsWith("\\ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    IntPtr core = N.FindWindowEx(h, IntPtr.Zero, "Windows.UI.Core.CoreWindow", null);
+                    if (core == IntPtr.Zero) continue; // aplikasi Store yang sedang ditangguhkan: tidak ada proses untuk ditutup
+                    N.GetWindowThreadProcessId(core, out pid);
+                }
+                if (IsKillable(N.ProcessPath(pid), pid)) set.Add(pid);
+            }
+            return set;
+        }
+
+        /// Jangan pernah menutup paksa shell Windows, proses sistem, atau Senja Shell sendiri.
+        public static bool IsKillable(string exe, uint pid)
+        {
+            if (pid <= 4 || pid == (uint)Process.GetCurrentProcess().Id || string.IsNullOrEmpty(exe)) return false;
+            string name = System.IO.Path.GetFileName(exe).ToLowerInvariant();
+            return !new[] { "explorer.exe", "applicationframehost.exe", "csrss.exe", "winlogon.exe", "dwm.exe", "svchost.exe", "lsass.exe", "services.exe", "sihost.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe", "searchhost.exe" }.Contains(name);
+        }
+
         public static bool Matches(DockItem p, WinInfo w)
         {
             string exe = w.Exe, aumid = w.Aumid;
@@ -748,6 +775,24 @@ namespace Senja
 
 
 
+        static void EndTask(DockItem it, HashSet<uint> pids)
+        {
+            string exe = System.IO.Path.GetFileName(it.Exe ?? "");
+            string msg = "Paksa tutup " + it.Name + "?\n\nPekerjaan yang belum disimpan akan hilang.";
+            if (new[] { "chrome.exe", "msedge.exe", "brave.exe", "vivaldi.exe", "opera.exe", "firefox.exe" }.Contains(exe.ToLowerInvariant())) msg +="\nSemua jendela dan akun " + exe + " ikut tertutup.";
+            if (MessageBox.Show(msg, "Senja Shell", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            foreach (var pid in pids)
+            {
+                try { Process.GetProcessById((int)pid).Kill(); }
+                catch (ArgumentException) { } // sudah tertutup sendiri
+                catch (Exception ex)
+                {
+                    Shell.Log("End task " + exe + ": " + ex.Message);
+                    MessageBox.Show(it.Name + " tidak bisa ditutup paksa (" + ex.Message + ").\nAplikasi yang berjalan sebagai administrator hanya bisa ditutup dari Task Manager.", "Senja Shell", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            }
+        }
+
         void ShowMenu(DockItem it, FrameworkElement target)
 
         {
@@ -780,6 +825,12 @@ namespace Senja
 
                 }));
 
+                var pids = AppInfo.RealPids(it.Windows);
+                if (pids.Count > 0)
+                {
+                    if (it.Windows.Any(N.IsHungAppWindow)) title.Header = it.Name + "  (tidak merespons)";
+                    m.Items.Add(T.MI("Paksa tutup (End task)", delegate { EndTask(it, pids); }));
+                }
             }
 
             m.PlacementTarget = target;

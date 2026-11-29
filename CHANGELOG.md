@@ -2,6 +2,20 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), nomor versi mengikuti [SemVer](https://semver.org/lang/id/).
 
+## [0.3.0] - 2026-11-29
+
+Fokus kembali ke performa: papan desktop dipangkas ke tiga widget.
+
+### Ditambahkan
+- Paksa tutup (End task) di menu klik kanan ikon dock, dengan konfirmasi. Aplikasi yang hang ditandai "tidak merespons". Shell Windows dan proses sistem tidak bisa ditutup paksa dari dock.
+
+### Dihapus
+- Widget papan: jam, to-do, timer fokus beserta notifikasinya, progres harian, jurnal, panel file desktop, pintasan aplikasi, dan ilustrasi jendela senja.
+
+### Diubah
+- Papan desktop kini berisi monitor sistem, sticky note, serta kalender dan agenda. Monitor diperbarui tiap 2 detik dan hanya saat papan terlihat.
+- Data jurnal dan statistik fokus yang sudah ada tetap disimpan di `board.json` agar tidak hilang.
+
 ## [0.2.0] - 2026-11-29
 
 ### Ditambahkan

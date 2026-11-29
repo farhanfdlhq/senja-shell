@@ -19,14 +19,13 @@ using System.Windows.Threading;
 namespace Senja
 {
     // ===================== DATA PAPAN =====================
-    [DataContract] class TodoItem { [DataMember] public string Text; [DataMember] public bool Done; [DataMember] public string DoneDate; }
     [DataContract] class StickyItem { [DataMember] public string Text; [DataMember] public int Color; }
     [DataContract] class AgendaItem { [DataMember] public string Date; [DataMember] public string Time; [DataMember] public string Text; }
 
     [DataContract]
     class BoardData
     {
-        [DataMember] public List<TodoItem> Todos;
+        // Journal, Focus*: fiturnya dihapus di 0.3.0; tetap disimpan agar data lama pengguna tidak hilang.
         [DataMember] public List<StickyItem> Stickies;
         [DataMember] public List<AgendaItem> Agenda;
         [DataMember] public Dictionary<string, string> Journal;
@@ -39,7 +38,6 @@ namespace Senja
         /// Serializer JSON tidak menjalankan initializer: isi koleksi yang belum ada.
         public BoardData Fix()
         {
-            if (Todos == null) Todos = new List<TodoItem>();
             if (Stickies == null) Stickies = new List<StickyItem>();
             if (Agenda == null) Agenda = new List<AgendaItem>();
             if (Journal == null) Journal = new Dictionary<string, string>();
@@ -139,7 +137,8 @@ namespace Senja
     }
 
     // ===================== PAPAN DESKTOP =====================
-    /// Papan layar penuh di lapisan desktop: di bawah semua jendela, tapi bisa diklik dan diketik.
+    /// Papan layar penuh di lapisan desktop: monitor sistem, sticky note, kalender + agenda.
+    /// Di bawah semua jendela, tapi bisa diklik dan diketik.
     class Dashboard : Window
     {
         static readonly CultureInfo ID = new CultureInfo("id-ID");
@@ -149,23 +148,13 @@ namespace Senja
         IntPtr hwnd;
         DispatcherTimer timer, saveTimer;
         int tick;
+        DateTime shownDay = DateTime.Today;
 
-        StackPanel apps, rail, todoList, stickyWrap, calGrid, agendaList;
-        TextBlock time, date, todoCount, calTitle, focusTime, focusCount, progSessions, progMinutes, progTasks;
-        TextBox todoInput, agendaInput, journalBox;
-        TextBlock agendaHint;
-        Border[] modeChips;
-        TextBlock playGlyph;
-        StackPanel focusDots;
+        StackPanel stickyWrap, calGrid, agendaList;
+        TextBlock calTitle, agendaHint;
+        TextBox agendaInput;
         Bar cpu, ram, bat, ssd;
         DateTime calMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), selectedDay = DateTime.Today;
-
-        // timer fokus
-        static readonly int[] modeMinutes = { 25, 5, 15 };
-        static readonly string[] modeNames = { "fokus", "rehat", "rehat+" };
-        int mode;
-        TimeSpan remaining = TimeSpan.FromMinutes(25);
-        DateTime? endsAt;
 
         class Bar
         {
@@ -183,25 +172,13 @@ namespace Senja
             RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
             Resources.MergedDictionaries.Add((ResourceDictionary)System.Windows.Markup.XamlReader.Parse(S.Cozy ? Theme.CozyXaml : Theme.Xaml));
 
-            var cols = new Grid { Margin = new Thickness(12, 14, 20, 112) };
-            cols.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var cols = new Grid { Margin = new Thickness(24, 20, 24, 112) };
             cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
-
-            if (On("files")) { var r = BuildRail(); cols.Children.Add(r); }
-            var c1 = Column(cols, 1); var c2 = Column(cols, 2); var c3 = Column(cols, 3);
-
-            if (On("clock")) c1.Children.Add(BuildClock());
+            cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
+            var c1 = Column(cols, 0); var c2 = Column(cols, 1);
             if (On("system")) c1.Children.Add(BuildSystem());
-            if (On("todo")) c1.Children.Add(BuildTodo());
-            if (On("progress")) c1.Children.Add(BuildProgress());
-            if (On("sticky")) c2.Children.Add(BuildStickies());
-            if (On("apps")) c2.Children.Add(BuildApps0());
-            if (On("journal")) c2.Children.Add(BuildJournal());
-            if (S.Cozy) c2.Children.Add(BuildSunsetWindow());
-            if (On("calendar")) c3.Children.Add(BuildCalendar());
-            if (On("focus")) c3.Children.Add(BuildFocus());
+            if (On("sticky")) c1.Children.Add(BuildStickies());
+            if (On("calendar")) c2.Children.Add(BuildCalendar());
 
             Content = cols;
             SourceInitialized += OnSourceInit;
@@ -210,17 +187,17 @@ namespace Senja
 
         StackPanel Column(Grid cols, int col)
         {
-            var sp = new StackPanel { Margin = new Thickness(10, 0, 10, 0) };
+            var sp = new StackPanel { Margin = new Thickness(10, 0, 10, 0), MaxWidth = 560, HorizontalAlignment = col == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right };
             var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = sp, Focusable = false };
             Grid.SetColumn(sv, col); cols.Children.Add(sv);
             return sp;
         }
 
         // ---------- komponen ----------
-        FrameworkElement Card(UIElement content, Brush bg = null, double pad = 16)
+        FrameworkElement Card(UIElement content, double pad = 16)
         {
             var b = new Border { Child = content, Padding = new Thickness(pad), CornerRadius = new CornerRadius(S.Radius),
-                Background = bg ?? S.CardBg, BorderBrush = S.CardBorder, BorderThickness = new Thickness(S.BorderW) };
+                Background = S.CardBg, BorderBrush = S.CardBorder, BorderThickness = new Thickness(S.BorderW) };
             if (!S.Cozy) { b.Margin = new Thickness(0, 0, 0, 16); return b; }
             var g = new Grid { Margin = new Thickness(0, 0, 4, 20) };
             g.Children.Add(new Border { CornerRadius = b.CornerRadius, Background = S.CardBorder, Margin = new Thickness(4, 4, -4, -4) }); // bayangan datar ala stiker
@@ -238,11 +215,11 @@ namespace Senja
             return new TextBlock { Text = s, FontSize = 12, Foreground = fg ?? S.TextDim, VerticalAlignment = VerticalAlignment.Center };
         }
 
-        Border Chip(string text, Action click, bool filled = false)
+        Border Chip(string text, Action click)
         {
-            var b = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 5, 12, 6), Cursor = Cursors.Hand,
-                Background = filled ? S.Accent : Brushes.Transparent, BorderBrush = S.Cozy ? S.CardBorder : S.CardBorder, BorderThickness = new Thickness(S.Cozy ? 2 : 1),
-                Child = new TextBlock { Text = text, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = filled ? Brushes.White : S.Text } };
+            var b = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 5, 12, 6), Cursor = Cursors.Hand, Background = Brushes.Transparent,
+                BorderBrush = S.CardBorder, BorderThickness = new Thickness(S.Cozy ? 2 : 1),
+                Child = new TextBlock { Text = text, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = S.Text } };
             b.MouseLeftButtonUp += delegate(object o, MouseButtonEventArgs e) { click(); e.Handled = true; };
             System.Windows.Automation.AutomationProperties.SetName(b, text);
             return b;
@@ -285,24 +262,6 @@ namespace Senja
             return g;
         }
 
-        // ---------- jam ----------
-        FrameworkElement BuildClock()
-        {
-            time = new TextBlock(); date = new TextBlock();
-            if (S.Cozy)
-            {
-                var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 20) };
-                date.FontFamily = S.TitleFont; date.FontWeight = FontWeights.Bold; date.FontSize = 16; date.Foreground = S.Text;
-                time.FontFamily = new FontFamily("Consolas"); time.FontWeight = FontWeights.Bold; time.FontSize = 20; time.Foreground = S.PillText;
-                row.Children.Add(new Border { Child = date, Background = S.CardBg, BorderBrush = S.CardBorder, BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(18), Padding = new Thickness(16, 7, 16, 8), Margin = new Thickness(0, 0, 10, 0) });
-                row.Children.Add(new Border { Child = time, Background = S.Pill, CornerRadius = new CornerRadius(18), Padding = new Thickness(16, 6, 16, 7) });
-                return row;
-            }
-            time.FontFamily = T.UIVar; time.FontSize = 58; time.FontWeight = FontWeights.Light; time.Foreground = S.Text; time.Margin = new Thickness(-2, -8, 0, -4);
-            date.FontSize = 15; date.FontWeight = FontWeights.Medium; date.Foreground = S.TextDim;
-            return Card(new StackPanel { Children = { time, date } });
-        }
-
         // ---------- monitor sistem ----------
         FrameworkElement BuildSystem()
         {
@@ -313,7 +272,7 @@ namespace Senja
 
         Bar AddBar(StackPanel parent, string label)
         {
-            const double barW = 150;
+            const double barW = 220;
             var g = new Grid { Margin = new Thickness(0, 3, 0, 3) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(barW) });
@@ -323,60 +282,11 @@ namespace Senja
             var track = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = S.Track, VerticalAlignment = VerticalAlignment.Center };
             b.Fill = new Border { Height = 6, Width = 6, CornerRadius = new CornerRadius(3), Background = S.Accent, HorizontalAlignment = HorizontalAlignment.Left };
             var tg = new Grid(); tg.Children.Add(track); tg.Children.Add(b.Fill);
-            b.Value = Small("0%", S.Text); b.Value.HorizontalAlignment = HorizontalAlignment.Right; b.Value.FontWeight = FontWeights.SemiBold;
+            b.Value = Small("0%", S.Text); b.Value.HorizontalAlignment = HorizontalAlignment.Right; b.Value.FontWeight = FontWeights.SemiBold; b.Value.MinWidth = 40;
             Grid.SetColumn(tg, 1); Grid.SetColumn(b.Value, 2);
             g.Children.Add(b.Label); g.Children.Add(tg); g.Children.Add(b.Value);
             parent.Children.Add(g);
             return b;
-        }
-
-        // ---------- to-do ----------
-        FrameworkElement BuildTodo()
-        {
-            todoList = new StackPanel { Margin = new Thickness(0, 10, 0, 10) };
-            todoCount = Small("");
-            todoInput = new TextBox();
-            TextBlock h;
-            var input = Input(todoInput, "tambah tugas...", out h);
-            todoInput.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Enter) { AddTodo(); e.Handled = true; } };
-            var add = GlyphButton(0xE710, "Tambah tugas", AddTodo, 34);
-            add.Margin = new Thickness(8, 0, 0, 0);
-            var row = new DockPanel();
-            DockPanel.SetDock(add, Dock.Right); row.Children.Add(add); row.Children.Add(input);
-            RenderTodos();
-            return Card(new StackPanel { Children = { Heading("to-do hari ini"), todoCount, todoList, row } });
-        }
-
-        void AddTodo()
-        {
-            string t = todoInput.Text.Trim();
-            if (t.Length == 0) return;
-            data.Todos.Add(new TodoItem { Text = t });
-            todoInput.Text = "";
-            RenderTodos(); Changed();
-        }
-
-        void RenderTodos()
-        {
-            todoList.Children.Clear();
-            foreach (var item in data.Todos.ToList())
-            {
-                var it = item;
-                var cb = new CheckBox { IsChecked = it.Done, Content = new TextBlock { Text = it.Text, TextWrapping = TextWrapping.Wrap, Foreground = S.Text,
-                    TextDecorations = it.Done ? TextDecorations.Strikethrough : null, Opacity = it.Done ? 0.6 : 1 }, Foreground = S.Text, Margin = new Thickness(0, 4, 0, 4) };
-                cb.Click += delegate
-                {
-                    it.Done = cb.IsChecked == true;
-                    it.DoneDate = it.Done ? DayKey(DateTime.Today) : null;
-                    RenderTodos(); RenderProgress(); Changed();
-                };
-                var row = new DockPanel { Background = Brushes.Transparent };
-                var x = RemoveButton(row, delegate { data.Todos.Remove(it); RenderTodos(); RenderProgress(); Changed(); });
-                DockPanel.SetDock(x, Dock.Right); row.Children.Add(x); row.Children.Add(cb);
-                todoList.Children.Add(row);
-            }
-            int done = data.Todos.Count(t => t.Done);
-            todoCount.Text = data.Todos.Count == 0 ? "belum ada tugas" : done + " dari " + data.Todos.Count + " selesai";
         }
 
         // ---------- sticky note ----------
@@ -426,71 +336,6 @@ namespace Senja
                 plainTb = (ControlTemplate)System.Windows.Markup.XamlReader.Parse(
                     "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='TextBox'><ScrollViewer x:Name='PART_ContentHost' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'/></ControlTemplate>");
             return plainTb;
-        }
-
-        // ---------- pintasan ----------
-        FrameworkElement BuildApps0()
-        {
-            apps = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-            BuildApps();
-            return Card(apps, null, 10);
-        }
-
-        public void BuildApps()
-        {
-            if (apps == null) return;
-            apps.Children.Clear();
-            foreach (var p in Shell.Pins.Take(9))
-            {
-                var pin = p;
-                var img = new Image { Width = 26, Height = 26, Source = AppInfo.Icon(pin.IconPath) ?? AppInfo.Icon(pin.Target) };
-                var holder = new Border { Child = img, Padding = new Thickness(5), CornerRadius = new CornerRadius(9), Background = Brushes.Transparent, Cursor = Cursors.Hand };
-                holder.MouseEnter += delegate { holder.Background = T.B(0x22000000); };
-                holder.MouseLeave += delegate { holder.Background = Brushes.Transparent; };
-                holder.MouseLeftButtonUp += delegate { pin.Launch(); };
-                holder.ToolTip = T.Tip(pin.Name);
-                apps.Children.Add(holder);
-            }
-        }
-
-        // ---------- jurnal ----------
-        FrameworkElement BuildJournal()
-        {
-            string key = DayKey(DateTime.Today);
-            string text;
-            data.Journal.TryGetValue(key, out text);
-            journalBox = new TextBox { Text = text ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 120, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalContentAlignment = VerticalAlignment.Top };
-            journalBox.TextChanged += delegate
-            {
-                if (journalBox.Text.Trim().Length == 0) data.Journal.Remove(DayKey(DateTime.Today)); else data.Journal[DayKey(DateTime.Today)] = journalBox.Text;
-                Changed();
-            };
-            TextBlock h;
-            var input = Input(journalBox, "hari ini aku...", out h);
-            h.VerticalAlignment = VerticalAlignment.Top; h.Margin = new Thickness(12, 8, 0, 0);
-            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            var d = Small(DateTime.Today.ToString("d MMMM", ID)); DockPanel.SetDock(d, Dock.Right); head.Children.Add(d);
-            head.Children.Add(Heading("jurnal"));
-            return Card(new StackPanel { Children = { head, input } });
-        }
-
-        // ---------- dekorasi tema cozy: jendela senja ----------
-        FrameworkElement BuildSunsetWindow()
-        {
-            var sky = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-            sky.GradientStops.Add(new GradientStop(Color.FromRgb(108, 92, 190), 0));
-            sky.GradientStops.Add(new GradientStop(Color.FromRgb(232, 120, 140), 0.5));
-            sky.GradientStops.Add(new GradientStop(Color.FromRgb(255, 190, 110), 0.62));
-            sky.GradientStops.Add(new GradientStop(Color.FromRgb(46, 84, 150), 0.63));
-            sky.GradientStops.Add(new GradientStop(Color.FromRgb(30, 60, 120), 1));
-            var scene = new Grid { Width = 150, Height = 170 };
-            scene.Children.Add(new Border { Background = sky, CornerRadius = new CornerRadius(75, 75, 16, 16) });
-            scene.Children.Add(new Ellipse { Width = 46, Height = 46, Fill = T.B(0xFFFFE0A0), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 62, 0, 0),
-                Clip = new RectangleGeometry(new Rect(0, 0, 46, 24)) });
-            foreach (var y in new[] { 116.0, 132, 148 })
-                scene.Children.Add(new Rectangle { Height = 2.5, Width = y == 132 ? 44 : 70, Fill = T.B(0x66FFFFFF), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(y == 132 ? 40 : -30, y, 0, 0), RadiusX = 1, RadiusY = 1 });
-            var frame = new Border { Child = scene, BorderBrush = T.B(0xFF7BA05B), BorderThickness = new Thickness(8), CornerRadius = new CornerRadius(82, 82, 22, 22), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 16) };
-            return frame;
         }
 
         // ---------- kalender + agenda ----------
@@ -602,173 +447,6 @@ namespace Senja
             return d.ToString("dddd, d MMM", ID);
         }
 
-        // ---------- timer fokus ----------
-        FrameworkElement BuildFocus()
-        {
-            var chips = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 8) };
-            modeChips = new Border[3];
-            for (int i = 0; i < 3; i++)
-            {
-                int m = i;
-                modeChips[i] = Chip(modeNames[i] + " " + modeMinutes[i], delegate { SetMode(m); });
-                modeChips[i].Margin = new Thickness(0, 0, 8, 0);
-                chips.Children.Add(modeChips[i]);
-            }
-            focusTime = new TextBlock { FontFamily = new FontFamily("Consolas"), FontWeight = FontWeights.Bold, FontSize = 42, HorizontalAlignment = HorizontalAlignment.Center,
-                Foreground = S.Cozy ? T.B(0xFF3B2414) : S.Text };
-            var screen = new Border { Child = focusTime, Background = S.Cozy ? T.B(0xFFF3E6B8) : T.B(0x22FFFFFF), CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 4, 10, 6),
-                BorderBrush = S.CardBorder, BorderThickness = new Thickness(S.Cozy ? 2 : 0) };
-            var reset = GlyphButton(0xE72C, "Ulang", delegate { SetMode(mode); }, 40);
-            var play = GlyphButton(0xE768, "Mulai / jeda", TogglePlay, 44);
-            playGlyph = (TextBlock)play.Child;
-            play.Background = S.Accent; playGlyph.Foreground = Brushes.White;
-            var skip = GlyphButton(0xE893, "Lewati", delegate { Finish(false); }, 40);
-            play.Margin = new Thickness(12, 0, 12, 0);
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 6), Children = { reset, play, skip } };
-            focusCount = Small("");
-            focusDots = new StackPanel { Orientation = Orientation.Horizontal };
-            var foot = new DockPanel();
-            DockPanel.SetDock(focusDots, Dock.Right); foot.Children.Add(focusDots); foot.Children.Add(focusCount);
-            SetMode(0);
-            var title = Heading("fokus");
-            if (S.Cozy) title.Foreground = T.B(0xFFFFF1DD); // judul tomat tidak terbaca di kartu tomat
-            var body = new StackPanel { Children = { title, chips, screen, buttons, foot } };
-            return Card(body, S.Cozy ? T.B(0xFFE0674B) : null);
-        }
-
-        void SetMode(int m)
-        {
-            mode = m; endsAt = null;
-            remaining = TimeSpan.FromMinutes(modeMinutes[m]);
-            for (int i = 0; i < 3; i++)
-            {
-                modeChips[i].Background = i == m ? (S.Cozy ? S.CardBg : S.Accent) : Brushes.Transparent;
-                ((TextBlock)modeChips[i].Child).Foreground = S.Cozy ? S.Text : (i == m ? Brushes.White : S.Text);
-            }
-            RenderFocus();
-        }
-
-        void TogglePlay()
-        {
-            if (endsAt == null) endsAt = DateTime.Now + remaining;
-            else { remaining = endsAt.Value - DateTime.Now; endsAt = null; }
-            RenderFocus();
-        }
-
-        /// Sesi selesai (completed=true) atau dilewati: catat fokus, lalu pindah mode berikutnya.
-        void Finish(bool completed)
-        {
-            if (completed && mode == 0)
-            {
-                string k = DayKey(DateTime.Today);
-                data.FocusSessions[k] = Sessions() + 1;
-                int mins; data.FocusMinutes.TryGetValue(k, out mins);
-                data.FocusMinutes[k] = mins + modeMinutes[0];
-                Changed();
-            }
-            if (completed)
-            {
-                System.Media.SystemSounds.Exclamation.Play();
-                Toast.Show(mode == 0 ? "Sesi fokus selesai. Waktunya rehat." : "Rehat selesai. Siap fokus lagi?");
-            }
-            int next = mode == 0 ? (Sessions() > 0 && Sessions() % 4 == 0 ? 2 : 1) : 0;
-            SetMode(next);
-            RenderProgress();
-        }
-
-        int Sessions() { int s; data.FocusSessions.TryGetValue(DayKey(DateTime.Today), out s); return s; }
-
-        void RenderFocus()
-        {
-            if (focusTime == null) return;
-            var left = endsAt == null ? remaining : endsAt.Value - DateTime.Now;
-            if (left < TimeSpan.Zero) left = TimeSpan.Zero;
-            focusTime.Text = ((int)left.TotalMinutes).ToString("00") + ":" + left.Seconds.ToString("00");
-            playGlyph.Text = ((char)(endsAt == null ? 0xE768 : 0xE769)).ToString();
-            int s = Sessions();
-            focusCount.Text = s + " sesi hari ini";
-            focusCount.Foreground = S.Cozy ? T.B(0xFFFFF1DD) : S.TextDim;
-            focusDots.Children.Clear();
-            for (int i = 0; i < 4; i++)
-                focusDots.Children.Add(new Ellipse { Width = 10, Height = 10, Margin = new Thickness(3, 0, 0, 0), Stroke = S.Cozy ? T.B(0xFFFFF1DD) : S.Text, StrokeThickness = 1.5,
-                    Fill = i < s % 4 || (s > 0 && s % 4 == 0) ? (S.Cozy ? T.B(0xFFFFF1DD) : S.Text) : Brushes.Transparent });
-        }
-
-        // ---------- progres ----------
-        FrameworkElement BuildProgress()
-        {
-            progSessions = new TextBlock(); progMinutes = new TextBlock(); progTasks = new TextBlock();
-            var list = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
-            foreach (var pair in new[] { Tuple.Create(0xE916, progSessions), Tuple.Create(0xE823, progMinutes), Tuple.Create(0xE73E, progTasks) })
-            {
-                pair.Item2.FontSize = 14; pair.Item2.FontWeight = FontWeights.SemiBold; pair.Item2.Foreground = S.Text; pair.Item2.VerticalAlignment = VerticalAlignment.Center;
-                list.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 3), Children = {
-                    new TextBlock { Text = ((char)pair.Item1).ToString(), FontFamily = T.Icons, FontSize = 13, Foreground = S.Accent, Width = 24, VerticalAlignment = VerticalAlignment.Center }, pair.Item2 } });
-            }
-            RenderProgress();
-            return Card(new StackPanel { Children = { Heading("progres"), list } }, S.Cozy ? T.B(0xFF9CC7E8) : null);
-        }
-
-        void RenderProgress()
-        {
-            if (progSessions == null) return;
-            int mins; data.FocusMinutes.TryGetValue(DayKey(DateTime.Today), out mins);
-            progSessions.Text = Sessions() + " sesi fokus";
-            progMinutes.Text = mins + " menit";
-            progTasks.Text = data.Todos.Count(t => t.Done && t.DoneDate == DayKey(DateTime.Today)) + " tugas beres";
-        }
-
-        // ---------- panel file (isi Desktop) ----------
-        FrameworkElement BuildRail()
-        {
-            rail = new StackPanel();
-            RenderRail();
-            var sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, Content = rail, Width = 84, Focusable = false };
-            var b = new Border { Child = sv, Background = S.Cozy ? T.B(0xFF4A2F17) : T.B(0x33000000), CornerRadius = new CornerRadius(14), Padding = new Thickness(4, 8, 4, 8), Margin = new Thickness(0, 0, 8, 0) };
-            Grid.SetColumn(b, 0);
-            return b;
-        }
-
-        void RenderRail()
-        {
-            if (rail == null) return;
-            rail.Children.Clear();
-            var label = new TextBlock { Text = "files", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = S.Cozy ? T.B(0xFFFFE7B8) : T.TextDim, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) };
-            rail.Children.Add(label);
-            var dirs = new[] { Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory) };
-            var entries = new List<string>();
-            foreach (var d in dirs.Where(Directory.Exists))
-            {
-                try
-                {
-                    entries.AddRange(Directory.GetFileSystemEntries(d).Where(p =>
-                    {
-                        var a = File.GetAttributes(p);
-                        return (a & (FileAttributes.Hidden | FileAttributes.System)) == 0 && !p.EndsWith("desktop.ini", StringComparison.OrdinalIgnoreCase);
-                    }));
-                }
-                catch (Exception ex) { Shell.Log("Isi desktop: " + ex.Message); }
-            }
-            foreach (var path in entries.OrderBy(p => Directory.Exists(p) ? 0 : 1).ThenBy(p => System.IO.Path.GetFileName(p)).Take(200))
-            {
-                var p = path;
-                string name = Directory.Exists(p) ? System.IO.Path.GetFileName(p) : System.IO.Path.GetFileNameWithoutExtension(p);
-                var tile = new StackPanel { Width = 74, Margin = new Thickness(0, 3, 0, 3), Background = Brushes.Transparent, Cursor = Cursors.Hand };
-                tile.Children.Add(new Image { Width = 30, Height = 30, Source = AppInfo.Icon(p), HorizontalAlignment = HorizontalAlignment.Center });
-                tile.Children.Add(new TextBlock { Text = name, FontSize = 10, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxHeight = 28, TextTrimming = TextTrimming.CharacterEllipsis,
-                    Foreground = S.Cozy ? T.B(0xFFFFF1DD) : T.TextMain, Margin = new Thickness(2, 2, 2, 0) });
-                tile.ToolTip = T.Tip(name);
-                tile.MouseLeftButtonUp += delegate
-                {
-                    try { Process.Start(new ProcessStartInfo(p) { UseShellExecute = true }); }
-                    catch (Exception ex) { Shell.Log("Buka file desktop: " + ex.Message); }
-                };
-                System.Windows.Automation.AutomationProperties.SetName(tile, name);
-                rail.Children.Add(tile);
-            }
-            if (entries.Count == 0) rail.Children.Add(new TextBlock { Text = "Desktop kosong", FontSize = 10, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Foreground = T.TextDim });
-        }
-
         // ---------- siklus hidup ----------
         void OnSourceInit(object sender, EventArgs e)
         {
@@ -777,7 +455,7 @@ namespace Senja
             HwndSource.FromHwnd(hwnd).AddHook(WndProc);
             WinEvents.ForegroundChanged += RaiseOverDesktop;
             Stats.Cpu();
-            timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             timer.Tick += delegate { Tick(); };
             timer.Start();
             saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
@@ -844,38 +522,24 @@ namespace Senja
                 t.Tick += delegate { t.Stop(); StickAboveDesktop(); };
                 t.Start();
             }
-            if (!Covered()) { tick = 0; Tick(); RenderRail(); }
+            if (!Covered()) { tick = 0; Tick(); }
         }
 
         void Tick()
         {
             StickAboveDesktop(); // animasi Win+D bisa lebih lama dari pengecekan ulang setelah fokus pindah
-            if (endsAt != null)
-            {
-                if (DateTime.Now >= endsAt.Value) Finish(true); else RenderFocus();
-            }
             if (tick > 0 && Covered()) { tick++; return; }
-            var now = DateTime.Now;
-            if (time != null)
-            {
-                time.Text = now.ToString("HH\\:mm", ID);
-                date.Text = now.ToString(S.Cozy ? "dddd, d MMMM" : "dddd, d MMMM", ID);
-            }
-            if (cpu != null && tick % 2 == 0)
+            if (cpu != null)
             {
                 cpu.Set(Stats.Cpu()); ram.Set(Stats.Ram());
                 bool ch; int b = Stats.Battery(out ch);
                 bat.Set(b < 0 ? 0 : b);
                 bat.Label.Text = ch ? "BAT " + (char)0x26A1 : "BAT";
-                if (tick % 60 == 0) ssd.Set(Stats.Disk());
+                if (tick % 30 == 0) ssd.Set(Stats.Disk());
             }
-            if (now.Hour == 0 && now.Minute == 0 && now.Second < 2) { RenderTodos0(); RenderProgress(); RenderAgenda0(); RenderCalendar0(); } // ganti hari
+            if (DateTime.Today != shownDay && calGrid != null) { shownDay = DateTime.Today; RenderCalendar(); RenderAgenda(); } // ganti hari
             tick++;
         }
-
-        void RenderTodos0() { if (todoList != null) RenderTodos(); }
-        void RenderAgenda0() { if (agendaList != null) RenderAgenda(); }
-        void RenderCalendar0() { if (calGrid != null) RenderCalendar(); }
 
         public void PlaceTopLeft(double topOffset)
         {
@@ -888,32 +552,5 @@ namespace Senja
     class UniformGrid7 : System.Windows.Controls.Primitives.UniformGrid
     {
         public UniformGrid7() { Columns = 7; }
-    }
-
-    /// Notifikasi kecil di kanan atas yang hilang sendiri.
-    static class Toast
-    {
-        public static void Show(string text)
-        {
-            var w = new Window
-            {
-                WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, Topmost = true, ShowInTaskbar = false, ShowActivated = false,
-                SizeToContent = SizeToContent.WidthAndHeight,
-                Content = new Border { Background = T.TipBg, BorderBrush = T.CardStroke, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(18, 14, 18, 14),
-                    Child = new StackPanel { Orientation = Orientation.Horizontal, Children = {
-                        new TextBlock { Text = ((char)0xE916).ToString(), FontFamily = T.Icons, FontSize = 18, Foreground = T.Pink, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) },
-                        new TextBlock { Text = text, Foreground = T.TextMain, FontSize = 14, VerticalAlignment = VerticalAlignment.Center } } } }
-            };
-            w.Loaded += delegate
-            {
-                var wa = SystemParameters.WorkArea;
-                w.Left = wa.Right - w.ActualWidth - 20; w.Top = wa.Top + 16;
-                N.AddExStyle(new WindowInteropHelper(w).Handle, N.WS_EX_TOOLWINDOW | N.WS_EX_NOACTIVATE);
-            };
-            w.MouseLeftButtonUp += delegate { w.Close(); };
-            var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(7) };
-            t.Tick += delegate { t.Stop(); w.Close(); };
-            w.Show(); t.Start();
-        }
     }
 }
