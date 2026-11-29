@@ -255,10 +255,59 @@ namespace Senja
             return b;
         }
 
+        static ResourceDictionary menuStyles;
+
+        /// Menu klik kanan bertema Senja: gelap, sudut membulat, sorotan lembut (bukan menu putih bawaan Windows).
         public static ContextMenu Menu()
         {
-            return new ContextMenu { FontFamily = UI, FontSize = 13 };
+            if (menuStyles == null) menuStyles = (ResourceDictionary)System.Windows.Markup.XamlReader.Parse(MenuXaml);
+            var m = new ContextMenu { FontFamily = UI, FontSize = 13, HasDropShadow = false };
+            m.Resources.MergedDictionaries.Add(menuStyles);
+            m.Style = (Style)menuStyles["SenjaMenu"];
+            return m;
         }
+
+        public const string MenuXaml = @"
+<ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
+  <Style x:Key='SenjaMenu' TargetType='ContextMenu'>
+    <Setter Property='Foreground' Value='#F5FFFFFF'/>
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='ContextMenu'>
+          <Border Background='#F61A1736' BorderBrush='#38FFFFFF' BorderThickness='1' CornerRadius='12' Padding='5' MinWidth='200' Margin='0,0,0,6'>
+            <StackPanel IsItemsHost='True' KeyboardNavigation.DirectionalNavigation='Cycle'/>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType='MenuItem'>
+    <Setter Property='Foreground' Value='#F5FFFFFF'/>
+    <Setter Property='Cursor' Value='Hand'/>
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='MenuItem'>
+          <Border x:Name='B' Background='Transparent' CornerRadius='7' Padding='12,7,16,8'>
+            <ContentPresenter ContentSource='Header' RecognizesAccessKey='True'/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property='IsHighlighted' Value='True'><Setter TargetName='B' Property='Background' Value='#2EFFFFFF'/></Trigger>
+            <Trigger Property='IsEnabled' Value='False'><Setter Property='Foreground' Value='#99FFFFFF'/><Setter Property='Cursor' Value='Arrow'/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType='Separator'>
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='Separator'>
+          <Border Height='1' Background='#24FFFFFF' Margin='8,4'/>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>";
 
         public static MenuItem MI(string header, Action click)
         {

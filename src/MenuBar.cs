@@ -95,19 +95,7 @@ namespace Senja
             Closed += OnClosed;
         }
 
-        ContextMenu BuildMenu()
-        {
-            var m = T.Menu();
-            var about = T.MI("Senja Shell " + Shell.Version, null); about.IsEnabled = false;
-            m.Items.Add(about);
-            m.Items.Add(new Separator());
-            m.Items.Add(T.MI("Start menu", delegate { N.PressKeys(N.VK_LWIN); }));
-            m.Items.Add(new Separator());
-            m.Items.Add(T.MI("Pengaturan...", delegate { Process.Start(Process.GetCurrentProcess().MainModule.FileName, "--settings"); }));
-            m.Items.Add(T.MI("Muat ulang Senja Shell", Shell.Restart));
-            m.Items.Add(T.MI("Keluar (kembalikan taskbar Windows)", Shell.Exit));
-            return m;
-        }
+        ContextMenu BuildMenu() { return Shell.AppMenu(); }
 
         static void QuickSettings() { N.PressKeys(N.VK_LWIN, N.VK_A); }
 

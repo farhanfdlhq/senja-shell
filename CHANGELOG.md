@@ -7,6 +7,8 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), no
 Fokus kembali ke performa: papan desktop dipangkas ke tiga widget.
 
 ### Ditambahkan
+- Menu klik kanan bertema Senja (gelap, sudut membulat), menggantikan menu putih bawaan Windows.
+- Pengaturan bisa dibuka dari klik kanan tombol Start (logo Windows) di dock.
 - Paksa tutup (End task) di menu klik kanan ikon dock, dengan konfirmasi. Aplikasi yang hang ditandai "tidak merespons". Shell Windows dan proses sistem tidak bisa ditutup paksa dari dock.
 
 ### Dihapus

@@ -250,6 +250,21 @@ namespace Senja
             Application.Current.Shutdown();
         }
 
+        /// Menu Senja Shell: dari klik kanan logo di menu bar dan tombol Start di dock.
+        public static System.Windows.Controls.ContextMenu AppMenu()
+        {
+            var m = T.Menu();
+            var about = T.MI("Senja Shell " + Version, null); about.IsEnabled = false;
+            m.Items.Add(about);
+            m.Items.Add(new System.Windows.Controls.Separator());
+            m.Items.Add(T.MI("Pengaturan Senja Shell", delegate { Process.Start(Process.GetCurrentProcess().MainModule.FileName, "--settings"); }));
+            m.Items.Add(T.MI("Start menu", delegate { N.PressKeys(N.VK_LWIN); }));
+            m.Items.Add(new System.Windows.Controls.Separator());
+            m.Items.Add(T.MI("Muat ulang Senja Shell", Restart));
+            m.Items.Add(T.MI("Keluar (kembalikan taskbar Windows)", Exit));
+            return m;
+        }
+
         static bool restarting;
 
         public static void Restart()

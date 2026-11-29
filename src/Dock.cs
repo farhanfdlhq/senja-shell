@@ -649,6 +649,14 @@ namespace Senja
             ToolTipService.SetVerticalOffset(holder, -6);
 
             holder.MouseLeftButtonUp += delegate { N.PressKeys(N.VK_LWIN); };
+            holder.MouseRightButtonUp += delegate(object s, MouseButtonEventArgs e)
+            {
+                Preview.Close();
+                var m = Shell.AppMenu();
+                m.PlacementTarget = holder; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
+                menuOpen = true; m.Closed += delegate { menuOpen = false; };
+                m.IsOpen = true; e.Handled = true;
+            };
 
             return holder;
 

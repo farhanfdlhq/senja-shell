@@ -637,6 +637,7 @@ namespace Senja
                 Check(AppInfo.ProfileOf("chrome.exe --profile-directory=\"Profile 13\"") == "Profile 13", "profil Chrome terbaca");
                 Check(AppInfo.ProfileOf("chrome.exe --profile-directory=Default\" --load-extension=C:\\x") == null, "profil berisi kutip ditolak");
                 Check(System.Windows.Markup.XamlReader.Parse(Theme.CozyXaml) is ResourceDictionary, "XAML tema cozy valid");
+                Check(T.Menu().Style != null, "XAML menu klik kanan valid");
                 var cl = SettingsWindow.ChangelogText();
                 Check(cl != null && cl.Contains("## [" + Shell.Version + "]"), "CHANGELOG memuat versi " + Shell.Version);
                 Config.Parse("boardTheme=cozy\nwidgets=sticky, calendar,todo,ngawur");

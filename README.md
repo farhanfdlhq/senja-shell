@@ -43,9 +43,9 @@ Hasilnya `SenjaShell.exe`. Cek cepat: `SenjaShell.exe --self-test` (exit code 0 
 
 Jalankan `SenjaShell.exe`.
 
-- **Pengaturan:** klik kanan logo Windows di menu bar → *Pengaturan...*
+- **Pengaturan:** klik kanan logo Windows di menu bar atau tombol Start (paling kiri) di dock → *Pengaturan Senja Shell*.
 - **Atur isi dock:** lewat Pengaturan, atau klik kanan ikon di dock → *Sematkan* / *Lepas*. Saat pertama jalan, isinya diambil dari aplikasi yang disematkan di taskbar Windows.
-- **Keluar:** klik kanan logo Windows di menu bar → *Keluar*.
+- **Keluar:** dari menu yang sama → *Keluar*.
 - **Darurat:** kalau taskbar Windows tidak kembali, jalankan `Pulihkan-Taskbar.cmd`.
 
 ## Batasan saat ini
