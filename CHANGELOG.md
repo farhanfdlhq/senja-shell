@@ -2,6 +2,11 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), nomor versi mengikuti [SemVer](https://semver.org/lang/id/).
 
+## [0.5.1] - 2026-11-29
+
+### Diperbaiki
+- Ikon aplikasi yang exe-nya hanya punya ikon kecil (misalnya Laragon) tidak lagi tampil kecil di dalam kotak di dock dan Pengaturan.
+
 ## [0.5.0] - 2026-11-29
 
 ### Ditambahkan

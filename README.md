@@ -7,13 +7,13 @@
 <p align="center">Menu bar, dock, dan papan desktop bergaya macOS untuk Windows 11.<br>Satu file program kecil, tanpa aplikasi pihak ketiga.</p>
 
 <p align="center">
-  <a href="https://github.com/farhanfdlhq/senja-shell/releases/download/v0.5.0/SenjaShell.exe"><b>⬇ Download untuk Windows</b></a>
-  &nbsp;·&nbsp; v0.5.0 beta &nbsp;·&nbsp; 1 file, ±230 KB
+  <a href="https://github.com/farhanfdlhq/senja-shell/releases/download/v0.5.1/SenjaShell.exe"><b>⬇ Download untuk Windows</b></a>
+  &nbsp;·&nbsp; v0.5.1 beta &nbsp;·&nbsp; 1 file, ±230 KB
 </p>
 
 ![Senja Shell tema Senja kaca: menu bar di atas, papan desktop berisi monitor sistem, sticky note, kalender dan agenda, dock di bawah](docs/board-senja.jpg)
 
-> Versi 0.5.0 (beta). Baru diuji di Windows 11 25H2, satu monitor, skala 125%. Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
+> Versi 0.5.1 (beta). Baru diuji di Windows 11 25H2, satu monitor, skala 125%. Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
 
 ## Isi
 
@@ -35,7 +35,7 @@ Taskbar Windows disembunyikan selama Senja Shell berjalan dan muncul lagi saat p
 
 ## Install
 
-1. [Download `SenjaShell.exe`](https://github.com/farhanfdlhq/senja-shell/releases/download/v0.5.0/SenjaShell.exe) dan simpan di folder tetap, misalnya `Documents\SenjaShell`.
+1. [Download `SenjaShell.exe`](https://github.com/farhanfdlhq/senja-shell/releases/download/v0.5.1/SenjaShell.exe) dan simpan di folder tetap, misalnya `Documents\SenjaShell`.
 2. Jalankan. Karena belum bertanda tangan digital, Windows bisa menampilkan *"Windows protected your PC"*: klik **More info** → **Run anyway**.
 3. Supaya ikut jalan saat Windows mulai: buka Pengaturan, centang *Jalankan Senja Shell saat Windows mulai*.
 

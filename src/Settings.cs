@@ -705,6 +705,14 @@ namespace Senja
                 Check(InstalledApps.ToTarget("Microsoft.WindowsTerminal_8wekyb3d8bbwe!App") == @"shell:AppsFolder\Microsoft.WindowsTerminal_8wekyb3d8bbwe!App", "AppID Store");
                 string cmdExe = Environment.GetFolderPath(Environment.SpecialFolder.System) + @"\cmd.exe";
                 Check(InstalledApps.ToTarget(cmdExe) == cmdExe, "aplikasi dengan path lengkap (seperti Laragon) ikut terdaftar");
+                var boxed = new byte[16 * 16 * 4]; var tile = new byte[16 * 16 * 4];
+                for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++)
+                {
+                    bool rim = x == 0 || y == 0 || x == 15 || y == 15, core = x >= 5 && x <= 10 && y >= 5 && y <= 10;
+                    boxed[(y * 16 + x) * 4 + 3] = (byte)(rim ? 50 : core ? 255 : 0);
+                    tile[(y * 16 + x) * 4 + 3] = 255;
+                }
+                Check(N.IsBoxed(boxed, 16, 16) && !N.IsBoxed(tile, 16, 16) && !N.IsBoxed(new byte[16 * 16 * 4], 16, 16), "ikon berbingkai kotak dikenali, ikon kotak penuh tidak");
                 Check(InstalledApps.List().Count > 5, "daftar aplikasi terpasang terbaca");
                 Check(System.Windows.Markup.XamlReader.Parse(Theme.Xaml) is ResourceDictionary, "XAML tema valid");
                 Check(AppInfo.ProfileOf("chrome.exe --profile-directory=\"Profile 13\"") == "Profile 13", "profil Chrome terbaca");

@@ -305,6 +305,20 @@ namespace Senja
             finally { if (item != null) Marshal.ReleaseComObject(item); }
         }
 
+        /// Bingkai Windows: garis tepi tipis semi-transparan dengan bagian 2 px di dalamnya kosong, di keempat sisi.
+        public static bool IsBoxed(byte[] bgra, int w, int h)
+        {
+            if (w < 8 || h < 8) return false;
+            int mx = w / 2, my = h / 2;
+            int[,] edge = { { 0, my, 2, my }, { w - 1, my, w - 3, my }, { mx, 0, mx, 2 }, { mx, h - 1, mx, h - 3 } };
+            for (int i = 0; i < 4; i++)
+            {
+                byte outer = bgra[(edge[i, 1] * w + edge[i, 0]) * 4 + 3], inner = bgra[(edge[i, 3] * w + edge[i, 2]) * 4 + 3];
+                if (outer == 0 || outer > 160 || inner != 0) return false;
+            }
+            return true;
+        }
+
         /// Mengambil ikon aplikasi (exe atau shell:AppsFolder\AUMID) dengan alpha utuh.
         public static BitmapSource ShellIcon(string parsingName, int px)
         {
@@ -329,6 +343,8 @@ namespace Senja
                 bool anyAlpha = false;
                 for (int i = 3; i < bits.Length; i += 4) if (bits[i] != 0) { anyAlpha = true; break; }
                 if (!anyAlpha) for (int i = 3; i < bits.Length; i += 4) bits[i] = 255;
+                // exe yang hanya punya ikon kecil (mis. Laragon) dibingkai kotak oleh Windows bila diminta besar: ambil ukuran kecil saja
+                if (px > 48 && IsBoxed(bits, w, hgt)) return ShellIcon(parsingName, 48);
                 var src = BitmapSource.Create(w, hgt, 96, 96, PixelFormats.Pbgra32, null, bits, w * 4);
                 src.Freeze();
                 return src;
