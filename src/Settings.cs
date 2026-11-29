@@ -89,8 +89,8 @@ namespace Senja
                 Directory.CreateDirectory(dir);
                 string settings = Path.Combine(dir, "Pengaturan Senja Shell.lnk");
                 if (!File.Exists(settings)) Shortcut(settings, Exe, "--settings");
-                string fix = Path.Combine(Path.GetDirectoryName(Exe), "Pulihkan-Taskbar.cmd"), fixLnk = Path.Combine(dir, "Pulihkan Taskbar.lnk");
-                if (File.Exists(fix) && !File.Exists(fixLnk)) Shortcut(fixLnk, fix, null);
+                string fixLnk = Path.Combine(dir, "Pulihkan Taskbar.lnk");
+                if (!File.Exists(fixLnk)) Shortcut(fixLnk, Exe, "--restore-taskbar");
             }
             catch (Exception ex) { Shell.Log("Shortcut Start menu: " + ex.Message); }
         }

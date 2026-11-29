@@ -9,6 +9,8 @@ Hasil audit keamanan, bug, dan performa.
 ### Ditambahkan
 - Batas isi: sticky note maksimal 120 karakter dan 12 catatan, agenda 80 karakter, pencarian aplikasi 40 karakter.
 - Start menu > Senja Shell: shortcut "Pengaturan Senja Shell" (bisa dicari di Windows Search) dan "Pulihkan Taskbar".
+- Rilis satu file: `SenjaShell.exe` sudah memuat semuanya, termasuk pemulihan taskbar darurat (`--restore-taskbar`), sehingga `Pulihkan-Taskbar.cmd` tidak diperlukan lagi.
+- README: tombol download, cara install/uninstall, gambar papan tema Senja kaca dan Cozy.
 
 ### Diperbaiki
 - End task tidak lagi bisa mematikan Explorer setelah Windows memakai ulang nomor proses (PID); keputusan End task membaca proses tanpa cache.
