@@ -213,6 +213,21 @@ namespace Senja
             autostart = Check("Jalankan Senja Shell saat Windows mulai", Autostart.Enabled);
             body.Children.Add(autostart);
 
+            body.Children.Add(Heading("Tentang"));
+            body.Children.Add(new TextBlock { Text = "Senja Shell " + Shell.Version, Foreground = T.TextMain, Margin = new Thickness(0, 0, 0, 8) });
+            var log = Card(new ScrollViewer { MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = Changelog() });
+            log.Visibility = Visibility.Collapsed; log.Margin = new Thickness(0, 10, 0, 0);
+            Border logBtn = null;
+            logBtn = Button("Lihat riwayat versi", false, delegate
+            {
+                bool show = log.Visibility != Visibility.Visible;
+                log.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+                ((TextBlock)logBtn.Child).Text = show ? "Tutup riwayat versi" : "Lihat riwayat versi";
+            });
+            logBtn.HorizontalAlignment = HorizontalAlignment.Left;
+            body.Children.Add(logBtn);
+            body.Children.Add(log);
+
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(24, 8, 24, 20) };
             buttons.Children.Add(Button("Batal", false, Close));
             var save = Button("Simpan", true, Save); save.Margin = new Thickness(10, 0, 0, 0);
@@ -222,11 +237,8 @@ namespace Senja
             var titleBar = TitleBar();
             DockPanel.SetDock(titleBar, Dock.Top);
             root.Children.Add(titleBar);
-            var footer = new Grid();
-            footer.Children.Add(new TextBlock { Text = "Senja Shell " + Shell.Version, Foreground = T.TextDim, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 8, 0, 20) });
-            footer.Children.Add(buttons);
-            DockPanel.SetDock(footer, Dock.Bottom);
-            root.Children.Add(footer);
+            DockPanel.SetDock(buttons, Dock.Bottom);
+            root.Children.Add(buttons);
             root.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = body });
             Content = root;
             // WindowChrome: saat dimaksimalkan, tepi jendela keluar layar sebesar bingkai sistem
@@ -241,6 +253,34 @@ namespace Senja
             if (stream == null) return null;
             var dec = new IconBitmapDecoder(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
             return dec.Frames.OrderBy(f => Math.Abs(f.PixelWidth - px)).First();
+        }
+
+        public static string ChangelogText()
+        {
+            var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("changelog.md");
+            if (s == null) return null;
+            using (var r = new StreamReader(s)) return r.ReadToEnd();
+        }
+
+        /// CHANGELOG.md (tersemat di program) ditampilkan sebagai daftar: versi, kelompok, poin.
+        static FrameworkElement Changelog()
+        {
+            var sp = new StackPanel();
+            string text = ChangelogText();
+            if (text == null) { sp.Children.Add(Hint("Riwayat versi tidak tersedia.")); return sp; }
+            foreach (var raw in text.Split('\n'))
+            {
+                string l = raw.TrimEnd('\r').Replace("`", "");
+                if (l.StartsWith("## "))
+                    sp.Children.Add(new TextBlock { Text = l.Substring(3).Replace("[", "").Replace("]", ""), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = T.TextMain, Margin = new Thickness(0, sp.Children.Count == 0 ? 0 : 14, 0, 2) });
+                else if (l.StartsWith("### "))
+                    sp.Children.Add(new TextBlock { Text = l.Substring(4), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = T.TextDim, Margin = new Thickness(0, 6, 0, 2) });
+                else if (l.StartsWith("- "))
+                    sp.Children.Add(new TextBlock { Text = "•  " + l.Substring(2), TextWrapping = TextWrapping.Wrap, Foreground = T.TextMain, Margin = new Thickness(4, 1, 0, 1) });
+                else if (l.Length > 0 && !l.StartsWith("#") && !l.StartsWith("Format"))
+                    sp.Children.Add(new TextBlock { Text = l, TextWrapping = TextWrapping.Wrap, Foreground = T.TextDim, Margin = new Thickness(0, 2, 0, 2) });
+            }
+            return sp;
         }
 
         TextBlock maxGlyph;
@@ -598,6 +638,8 @@ namespace Senja
                 Check(AppInfo.ProfileOf("chrome.exe --profile-directory=\"Profile 13\"") == "Profile 13", "profil Chrome terbaca");
                 Check(AppInfo.ProfileOf("chrome.exe --profile-directory=Default\" --load-extension=C:\\x") == null, "profil berisi kutip ditolak");
                 Check(System.Windows.Markup.XamlReader.Parse(Theme.CozyXaml) is ResourceDictionary, "XAML tema cozy valid");
+                var cl = SettingsWindow.ChangelogText();
+                Check(cl != null && cl.Contains("## [" + Shell.Version + "]"), "CHANGELOG memuat versi " + Shell.Version);
                 Config.Parse("boardTheme=cozy\nwidgets=todo, focus,ngawur");
                 Check(Config.BoardTheme == "cozy" && Config.Widgets.SetEquals(new[] { "todo", "focus" }), "tema & widget papan");
                 var bd = new BoardData().Fix();

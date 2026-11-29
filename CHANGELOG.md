@@ -8,7 +8,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/), no
 - Papan desktop layar penuh menggantikan dashboard: to-do, sticky note, kalender dengan agenda (ketik `09:00 rapat` untuk agenda berjam), timer fokus 25/5/15 menit dengan notifikasi, progres harian, jurnal, panel file desktop, jam, monitor sistem, pintasan.
 - Dua tema papan: Senja kaca (wallpaper + kartu kaca) dan Cozy (pegboard, kartu kertas, ilustrasi jendela senja). Tiap widget bisa dinyalakan atau dimatikan di Pengaturan.
 - Data papan disimpan di `%APPDATA%\SenjaShell\board.json` dengan file cadangan; file rusak tidak ditimpa.
-- Nomor versi tampil di Pengaturan dan menu bar.
+- Nomor versi dan riwayat versi di Pengaturan → Tentang; nomor versi juga di menu klik kanan menu bar.
 
 ### Keamanan
 - ID aplikasi dan nama profil browser dari jendela lain disaring sebelum dipakai sebagai argumen.
