@@ -137,7 +137,7 @@ namespace Senja
             int hr = N.DwmRegisterThumbnail(hwnd, h, out thumb);
             SIZE src = new SIZE();
             if (hr == 0) N.DwmQueryThumbnailSourceSize(thumb, out src);
-            Shell.Debug("Thumb " + N.TitleOf(h) + " iconic=" + N.IsIconic(h) + " hr=0x" + hr.ToString("X") + " src=" + src.cx + "x" + src.cy);
+            Shell.Debug("Thumb iconic=" + N.IsIconic(h) + " hr=0x" + hr.ToString("X") + " src=" + src.cx + "x" + src.cy);
             if (hr == 0)
             {
                 if (src.cx > 0 && src.cy > 0)

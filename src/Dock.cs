@@ -72,7 +72,15 @@ namespace Senja
             if (string.IsNullOrEmpty(cmdOrArgs)) return null;
             var m = profileRx.Match(cmdOrArgs);
             if (!m.Success) return null;
-            return m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+            string p = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+            return IsSafeArg(p) ? p : null;
+        }
+
+        /// Teks dari jendela aplikasi lain yang diteruskan ke baris perintah: tolak kutip dan karakter kontrol
+        /// agar tidak bisa menyisipkan argumen tambahan.
+        public static bool IsSafeArg(string s)
+        {
+            return !string.IsNullOrEmpty(s) && s.Length <= 200 && s.All(c => c >= ' ' && c != '"' && c != '%' && c != '^' && c != '&' && c != '|' && c != '<' && c != '>');
         }
 
         /// Ikon profil (logo browser + foto akun) untuk Chrome/Edge.
@@ -222,7 +230,11 @@ namespace Senja
         {
             try
             {
-                if (Aumid != null) Process.Start("explorer.exe", "shell:AppsFolder\\" + Aumid);
+                if (Aumid != null)
+                {
+                    if (!AppInfo.IsSafeArg(Aumid) || Aumid.IndexOf(' ') >= 0) { Shell.Log("AppID ditolak karena berisi karakter tidak aman"); return; }
+                    Process.Start("explorer.exe", "shell:AppsFolder\\" + Aumid);
+                }
                 else Process.Start(new ProcessStartInfo(Target, Args ?? "") { UseShellExecute = true });
             }
             catch (Exception ex) { Shell.Log("Gagal membuka " + Name + ": " + ex.Message); }

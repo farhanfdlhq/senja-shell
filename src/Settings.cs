@@ -550,6 +550,9 @@ namespace Senja
                 Check(InstalledApps.ToTarget("Microsoft.WindowsTerminal_8wekyb3d8bbwe!App") == @"shell:AppsFolder\Microsoft.WindowsTerminal_8wekyb3d8bbwe!App", "AppID Store");
                 Check(InstalledApps.List().Count > 5, "daftar aplikasi terpasang terbaca");
                 Check(System.Windows.Markup.XamlReader.Parse(Theme.Xaml) is ResourceDictionary, "XAML tema valid");
+                Check(AppInfo.ProfileOf("chrome.exe --profile-directory=\"Profile 13\"") == "Profile 13", "profil Chrome terbaca");
+                Check(AppInfo.ProfileOf("chrome.exe --profile-directory=Default\" --load-extension=C:\\x") == null, "profil berisi kutip ditolak");
+                Check(!AppInfo.IsSafeArg("App!Id\" /e,C:\\") && AppInfo.IsSafeArg("Claude_pzs8sxrjxfjjc!Claude"), "AppID tidak aman ditolak");
                 Shell.Log("self-test lulus");
                 return 0;
             }
